@@ -1,0 +1,192 @@
+import { useCallback, useEffect, useState } from 'react';
+import { AdminAuthScreen } from './components/AdminAuthScreen.tsx';
+import { AdminConsole } from './components/AdminConsole.tsx';
+import { ClientDashboard, type ClientDashboardPayload } from './components/ClientDashboard.tsx';
+import { ClientLoginScreen } from './components/ClientLoginScreen.tsx';
+import { apiFetch, ApiError } from './lib/api.ts';
+
+interface SessionState {
+  admin: { authenticated: boolean; email: string | null; expiresAt: string | null };
+  adminSetupRequired: boolean;
+  adminEnvManaged: boolean;
+  client: { authenticated: boolean; slug: string | null; expiresAt: string | null };
+  defaultClientSlug: string;
+}
+
+type ParsedRoute = { view: 'admin' } | { view: 'client'; slug: string | null };
+
+function parseLocationRoute(pathname: string): ParsedRoute {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === '/admin' || clean.startsWith('/admin/')) {
+    return { view: 'admin' };
+  }
+  const clientMatch = clean.match(/^\/c\/([a-z0-9-]+)$/i);
+  if (clientMatch) {
+    return { view: 'client', slug: clientMatch[1].toLowerCase() };
+  }
+  return { view: 'client', slug: null };
+}
+
+export default function App() {
+  const [route, setRoute] = useState<ParsedRoute>(() => parseLocationRoute(window.location.pathname));
+  const [session, setSession] = useState<SessionState | null>(null);
+  const [clientData, setClientData] = useState<ClientDashboardPayload | null>(null);
+  const [loadingDashboard, setLoadingDashboard] = useState(false);
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('vdd_theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (isDark) {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      window.localStorage.setItem('vdd_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+  }, [isDark]);
+
+  useEffect(() => {
+    const onPop = () => {
+      setRoute(parseLocationRoute(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const navigate = useCallback((path: string) => {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, '', path);
+    }
+    setRoute(parseLocationRoute(path));
+  }, []);
+
+  const refreshSession = useCallback(async () => {
+    const res = await apiFetch<SessionState>('/api/auth/session');
+    setSession(res);
+    return res;
+  }, []);
+
+  useEffect(() => {
+    void refreshSession();
+  }, [refreshSession]);
+
+  const activeClientSlug =
+    route.view === 'client' ? route.slug || session?.defaultClientSlug || 'kixoff' : null;
+
+  const isClientAuthedForSlug =
+    Boolean(
+      session?.client.authenticated &&
+        activeClientSlug &&
+        session.client.slug?.toLowerCase() === activeClientSlug.toLowerCase(),
+    );
+
+  // Never fetch protected client video records until authentication succeeds
+  useEffect(() => {
+    if (route.view !== 'client' || !activeClientSlug || !isClientAuthedForSlug) {
+      setClientData(null);
+      return;
+    }
+    let active = true;
+    setLoadingDashboard(true);
+    apiFetch<ClientDashboardPayload>(
+      `/api/client/${encodeURIComponent(activeClientSlug)}/dashboard`,
+    )
+      .then((payload) => {
+        if (active) setClientData(payload);
+      })
+      .catch((err) => {
+        if (active && err instanceof ApiError && err.status === 401) {
+          setClientData(null);
+          void refreshSession();
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingDashboard(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [route.view, activeClientSlug, isClientAuthedForSlug, refreshSession]);
+
+  const toggleTheme = useCallback(() => setIsDark((d) => !d), []);
+
+  async function handleClientLogout() {
+    await apiFetch('/api/auth/client/logout', { method: 'POST' });
+    setClientData(null);
+    await refreshSession();
+  }
+
+  async function handleAdminLogout() {
+    await apiFetch('/api/auth/admin/logout', { method: 'POST' });
+    await refreshSession();
+  }
+
+  if (!session) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F2F3F5] dark:bg-[#0B0D12]">
+        <div className="h-8 w-8 rounded-full border-2 border-[#D1D5DB] border-t-[#2563EB] animate-spin" />
+      </div>
+    );
+  }
+
+  if (route.view === 'admin') {
+    if (!session.admin.authenticated) {
+      return (
+        <AdminAuthScreen
+          setupRequired={session.adminSetupRequired}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          onAuthenticated={() => void refreshSession()}
+          onBackToClient={() => navigate(`/c/${session.defaultClientSlug}`)}
+        />
+      );
+    }
+
+    return (
+      <AdminConsole
+        adminEmail={session.admin.email}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
+        onLogout={() => void handleAdminLogout()}
+        onOpenClientPortal={(slug) => navigate(`/c/${slug}`)}
+      />
+    );
+  }
+
+  if (isClientAuthedForSlug) {
+    if (loadingDashboard || !clientData) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-[#F2F3F5] dark:bg-[#0B0D12]">
+          <div className="h-8 w-8 rounded-full border-2 border-[#D1D5DB] border-t-[#2563EB] animate-spin" />
+        </div>
+      );
+    }
+    return (
+      <ClientDashboard
+        data={clientData}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
+        onLogout={() => void handleClientLogout()}
+      />
+    );
+  }
+
+  return (
+    <ClientLoginScreen
+      slug={activeClientSlug || session.defaultClientSlug}
+      isDark={isDark}
+      onToggleTheme={toggleTheme}
+      onAuthenticated={() => void refreshSession()}
+      onOpenAdmin={() => navigate('/admin')}
+    />
+  );
+}

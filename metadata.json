@@ -1,0 +1,6 @@
+{
+  "name": "Video Delivery Dashboard",
+  "description": "Password-protected video delivery portal and spreadsheet synchronization console for production teams and clients.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

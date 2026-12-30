@@ -1,0 +1,111 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  body {
+    @apply bg-[#F2F3F5] text-[#0B0D10] dark:bg-[#0B0D12] dark:text-[#F3F4F6] transition-colors duration-200;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #2563EB;
+    outline-offset: 2px;
+  }
+}
+
+/* Editorial hatched bar patterns inspired by clean bento analytics */
+.hatch-blue {
+  background-image: repeating-linear-gradient(
+    -52deg,
+    #2563eb,
+    #2563eb 3px,
+    rgba(255, 255, 255, 0.72) 3px,
+    rgba(255, 255, 255, 0.72) 5.5px
+  );
+}
+
+.dark .hatch-blue {
+  background-image: repeating-linear-gradient(
+    -52deg,
+    #3b82f6,
+    #3b82f6 3px,
+    rgba(11, 13, 18, 0.55) 3px,
+    rgba(11, 13, 18, 0.55) 5.5px
+  );
+}
+
+.hatch-emerald {
+  background-image: repeating-linear-gradient(
+    -52deg,
+    #16a34a,
+    #16a34a 3px,
+    rgba(255, 255, 255, 0.65) 3px,
+    rgba(255, 255, 255, 0.65) 5.5px
+  );
+}
+
+.dark .hatch-emerald {
+  background-image: repeating-linear-gradient(
+    -52deg,
+    #22c55e,
+    #22c55e 3px,
+    rgba(11, 13, 18, 0.55) 3px,
+    rgba(11, 13, 18, 0.55) 5.5px
+  );
+}
+
+.hatch-rose {
+  background-image: repeating-linear-gradient(
+    -52deg,
+    #e11d74,
+    #e11d74 3px,
+    rgba(255, 255, 255, 0.65) 3px,
+    rgba(255, 255, 255, 0.65) 5.5px
+  );
+}
+
+.dark .hatch-rose {
+  background-image: repeating-linear-gradient(
+    -52deg,
+    #f43f5e,
+    #f43f5e 3px,
+    rgba(11, 13, 18, 0.55) 3px,
+    rgba(11, 13, 18, 0.55) 5.5px
+  );
+}
+
+.hatch-amber {
+  background-image: repeating-linear-gradient(
+    -52deg,
+    #d97706,
+    #d97706 3px,
+    rgba(255, 255, 255, 0.65) 3px,
+    rgba(255, 255, 255, 0.65) 5.5px
+  );
+}
+
+.card-surface {
+  @apply bg-white dark:bg-[#13161D] border border-[#E5E7EB] dark:border-[#232833] rounded-2xl shadow-[0_1px_2px_rgba(11,13,16,0.03)];
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
