@@ -1142,7 +1142,7 @@ export function createApp(dbPath?: string) {
 }
 
 async function startServer() {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
   const app = createApp();
   const port = Number(process.env.PORT || 3000);
 
