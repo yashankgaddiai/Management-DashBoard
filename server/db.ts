@@ -83,10 +83,15 @@ const SEED_CSV_PATH = path.resolve(
   'public',
   'assets',
   'aistudio',
-  'S_Labs_Video_Client_Progress_1abc14d6',
+  'S_Labs_Video_Client_Progress_eabfd1bc',
 );
 
 function inferSeedDeliveryDate(videoName: string, section: string): string | null {
+  const ddmmyyyy = videoName.match(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/);
+  if (ddmmyyyy) {
+    const [, day, month, year] = ddmmyyyy;
+    return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+  }
   const combined = `${videoName} ${section}`.toLowerCase();
   if (combined.includes('december')) return '2025-12-18';
   if (combined.includes('nov 27')) return '2025-11-27';

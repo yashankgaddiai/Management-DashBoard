@@ -14,9 +14,21 @@
       "logoUrl": null,
       "contactMessage": "Contact the production team at S Labs Studio for access credentials.",
       "passwordHash": "$2b$12$mwquUXwlUlZQ6Qvoqvro3.HUnHuXEgmtJOXCS/nJm3cAxisYjBQyC",
-      "lastUpdatedAt": "2026-12-30T08:15:48.004Z",
+      "lastUpdatedAt": "2026-12-30T10:13:28.347Z",
       "createdAt": "2026-12-30T08:15:48.004Z",
-      "updatedAt": "2026-12-30T08:15:48.004Z"
+      "updatedAt": "2026-12-30T10:13:28.347Z",
+      "syncConfig": {
+        "googleSheetUrl": null,
+        "sheetName": "Task ",
+        "autoSyncEnabled": false,
+        "intervalMinutes": 15,
+        "mode": "merge",
+        "lastCheckedAt": "2026-12-30T10:13:28.347Z",
+        "lastChangedAt": "2026-12-30T10:13:28.347Z",
+        "lastContentHash": "1fc571b20e132365adfda58d56f184750196db77262491a7daf61b326e7971cc",
+        "lastStatus": "updated",
+        "lastMessage": "Manual sync: 4 added, 1 updated."
+      }
     }
   ],
   "videos": [
@@ -673,7 +685,7 @@
       "clientId": "client-kixoff-001",
       "serialNumber": "8",
       "videoName": "The Sticky Floors",
-      "videoUrl": null,
+      "videoUrl": "https://f.io/b9xJ4QEo",
       "status": "Delivered",
       "totalChanges": null,
       "clientSuggestions": null,
@@ -686,14 +698,14 @@
         "raw": {
           "S NO": "8",
           "Video Name": "The Sticky Floors",
-          "Link": "",
+          "Link": "https://f.io/b9xJ4QEo",
           "Progress": "Delivered",
           "Total Changes Made": "",
           "Client Suggestions- CR-Change Request": ""
         }
       },
       "createdAt": "2026-12-30T08:15:48.004Z",
-      "updatedAt": "2026-12-30T08:15:48.004Z"
+      "updatedAt": "2026-12-30T10:13:28.347Z"
     },
     {
       "id": "vid-seed-026",
@@ -748,6 +760,114 @@
       },
       "createdAt": "2026-12-30T08:15:48.004Z",
       "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-1ec6ab2a",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "11",
+      "videoName": "Kixoff Room Spray 28.12.2026",
+      "videoUrl": "https://f.io/rdnb6HAt",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2026-12-28",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 37,
+        "raw": {
+          "S NO": "11",
+          "Video Name": "Kixoff Room Spray 28.12.2026",
+          "Link": "https://f.io/rdnb6HAt",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T10:13:28.347Z",
+      "updatedAt": "2026-12-30T10:13:28.347Z"
+    },
+    {
+      "id": "vid-da613de0",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "12",
+      "videoName": "Kixoff Body Spray 28.12.2026",
+      "videoUrl": "https://f.io/hTKMmJ4V",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2026-12-28",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 38,
+        "raw": {
+          "S NO": "12",
+          "Video Name": "Kixoff Body Spray 28.12.2026",
+          "Link": "https://f.io/hTKMmJ4V",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T10:13:28.347Z",
+      "updatedAt": "2026-12-30T10:13:28.347Z"
+    },
+    {
+      "id": "vid-4c103993",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "13",
+      "videoName": "KIXOFF_Floor_Cleaner",
+      "videoUrl": "https://f.io/rCHbm6Xx",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": null,
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 39,
+        "raw": {
+          "S NO": "13",
+          "Video Name": "KIXOFF_Floor_Cleaner",
+          "Link": "https://f.io/rCHbm6Xx",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T10:13:28.347Z",
+      "updatedAt": "2026-12-30T10:13:28.347Z"
+    },
+    {
+      "id": "vid-a053f1f4",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "14",
+      "videoName": "KIXOFF_Laundry_Cleaner",
+      "videoUrl": "https://f.io/XEVZ6ZbV",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": null,
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 40,
+        "raw": {
+          "S NO": "14",
+          "Video Name": "KIXOFF_Laundry_Cleaner",
+          "Link": "https://f.io/XEVZ6ZbV",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T10:13:28.347Z",
+      "updatedAt": "2026-12-30T10:13:28.347Z"
     }
   ],
   "imports": [
@@ -764,6 +884,20 @@
       "errorSummary": [],
       "mode": "seed",
       "importedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "imp-a7da6064",
+      "clientId": "client-kixoff-001",
+      "sourceType": "google_sheets",
+      "sourceName": "Manual sync: S_Labs_Video_Client_Progress_eabfd1bc.csv",
+      "sourceUrl": null,
+      "importedRows": 31,
+      "skippedRows": 8,
+      "duplicatesFound": 26,
+      "missingLinks": 0,
+      "errorSummary": [],
+      "mode": "merge",
+      "importedAt": "2026-12-30T10:13:28.347Z"
     }
   ],
   "sessions": [

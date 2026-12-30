@@ -22,6 +22,13 @@ const CSV_PATH = path.resolve(
   'aistudio',
   'S_Labs_Video_Client_Progress_1abc14d6',
 );
+const UPDATED_CSV_PATH = path.resolve(
+  process.cwd(),
+  'public',
+  'assets',
+  'aistudio',
+  'S_Labs_Video_Client_Progress_eabfd1bc',
+);
 
 describe('Spreadsheet import pipeline', () => {
   it('parses the supplied S_Labs CSV with sections, repeated headers, blank rows, and blank link', () => {
@@ -53,6 +60,36 @@ describe('Spreadsheet import pipeline', () => {
     const corporate = preview.rows.find((r) => r.videoName === 'Corporate Video');
     assert.ok(corporate);
     assert.equal(corporate.totalChanges, 25);
+  });
+
+  it('parses the updated S_Labs CSV with 31 videos, linked Sticky Floors, and 4 new December deliveries', () => {
+    const buffer = fs.readFileSync(UPDATED_CSV_PATH);
+    const preview = parseSpreadsheetBuffer(buffer, {
+      sourceType: 'csv_upload',
+      sourceName: 'S_Labs_Video_Client_Progress.csv',
+      sheetName: 'Task ',
+    });
+
+    assert.equal(preview.rows.length, 31);
+    assert.equal(preview.stats.missingLinks, 0);
+    assert.equal(preview.stats.invalidLinks, 0);
+
+    const stickyFloors = preview.rows.find((r) => r.videoName.includes('The Sticky Floors'));
+    assert.ok(stickyFloors);
+    assert.equal(stickyFloors.videoUrl, 'https://f.io/b9xJ4QEo');
+    assert.equal(stickyFloors.hasMissingLink, false);
+
+    for (const name of [
+      'Kixoff Room Spray 28.12.2026',
+      'Kixoff Body Spray 28.12.2026',
+      'KIXOFF_Floor_Cleaner',
+      'KIXOFF_Laundry_Cleaner',
+    ]) {
+      const found = preview.rows.find((r) => r.videoName === name);
+      assert.ok(found, `Expected updated video "${name}"`);
+      assert.equal(found.section, 'December Delivered Videos');
+      assert.equal(found.status, 'Delivered');
+    }
   });
 
   it('detects duplicates within uploaded rows and against existing database records', () => {
@@ -230,7 +267,7 @@ describe('Auth, protected routes, and rate limiting', () => {
     });
     assert.equal(dashRes.status, 200);
     const dashJson = (await dashRes.json()) as { videos: unknown[]; summary: { totalVideos: number } };
-    assert.equal(dashJson.summary.totalVideos, 27);
+    assert.equal(dashJson.summary.totalVideos, 31);
 
     const forbiddenAdmin = await fetch(`${baseUrl}/api/admin/videos`, {
       headers: { Cookie: clientCookie },
@@ -339,7 +376,9 @@ describe('Google Sheet auto-sync merge and change detection', () => {
         .getClientVideos(client.id)
         .find((v) => v.videoName.includes('The Sticky Floors'));
       assert.ok(stickyBefore, 'Expected seeded Sticky Floors video');
-      assert.equal(stickyBefore.videoUrl, null);
+      // Explicitly blank out URL on the temp copy to verify in-place merge fills it in
+      stickyBefore.videoUrl = null;
+      db.save();
       const initialCount = db.getClientVideos(client.id).filter((v) => !v.archived).length;
 
       // Simulate sheet update filling in the blank Frame.io link and changing status
