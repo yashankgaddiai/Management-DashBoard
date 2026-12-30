@@ -1,9 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
-import { AdminAuthScreen } from './components/AdminAuthScreen.tsx';
-import { AdminConsole } from './components/AdminConsole.tsx';
-import { ClientDashboard, type ClientDashboardPayload } from './components/ClientDashboard.tsx';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ClientLoginScreen } from './components/ClientLoginScreen.tsx';
+import type { ClientDashboardPayload } from './components/ClientDashboard.tsx';
 import { apiFetch, ApiError } from './lib/api.ts';
+
+const AdminAuthScreen = lazy(() =>
+  import('./components/AdminAuthScreen.tsx').then((m) => ({ default: m.AdminAuthScreen })),
+);
+const AdminConsole = lazy(() =>
+  import('./components/AdminConsole.tsx').then((m) => ({ default: m.AdminConsole })),
+);
+const ClientDashboard = lazy(() =>
+  import('./components/ClientDashboard.tsx').then((m) => ({ default: m.ClientDashboard })),
+);
 
 interface SessionState {
   admin: { authenticated: boolean; email: string | null; expiresAt: string | null };
@@ -171,53 +179,57 @@ export default function App() {
     );
   }
 
+  const loadingSpinner = (
+    <div className="min-h-screen flex items-center justify-center bg-[#F2F3F5] dark:bg-[#0B0D12]">
+      <div className="h-8 w-8 rounded-full border-2 border-[#D1D5DB] border-t-[#2563EB] animate-spin" />
+    </div>
+  );
+
   if (!session) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F2F3F5] dark:bg-[#0B0D12]">
-        <div className="h-8 w-8 rounded-full border-2 border-[#D1D5DB] border-t-[#2563EB] animate-spin" />
-      </div>
-    );
+    return loadingSpinner;
   }
 
   if (route.view === 'admin') {
     if (!session.admin.authenticated) {
       return (
-        <AdminAuthScreen
-          setupRequired={session.adminSetupRequired}
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
-          onAuthenticated={() => void refreshSession()}
-          onBackToClient={() => navigate(`/c/${session.defaultClientSlug}`)}
-        />
+        <Suspense fallback={loadingSpinner}>
+          <AdminAuthScreen
+            setupRequired={session.adminSetupRequired}
+            isDark={isDark}
+            onToggleTheme={toggleTheme}
+            onAuthenticated={() => void refreshSession()}
+            onBackToClient={() => navigate(`/c/${session.defaultClientSlug}`)}
+          />
+        </Suspense>
       );
     }
 
     return (
-      <AdminConsole
-        adminEmail={session.admin.email}
-        isDark={isDark}
-        onToggleTheme={toggleTheme}
-        onLogout={() => void handleAdminLogout()}
-        onOpenClientPortal={(slug) => navigate(`/c/${slug}`)}
-      />
+      <Suspense fallback={loadingSpinner}>
+        <AdminConsole
+          adminEmail={session.admin.email}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          onLogout={() => void handleAdminLogout()}
+          onOpenClientPortal={(slug) => navigate(`/c/${slug}`)}
+        />
+      </Suspense>
     );
   }
 
   if (isClientAuthedForSlug) {
     if (loadingDashboard || !clientData) {
-      return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F2F3F5] dark:bg-[#0B0D12]">
-          <div className="h-8 w-8 rounded-full border-2 border-[#D1D5DB] border-t-[#2563EB] animate-spin" />
-        </div>
-      );
+      return loadingSpinner;
     }
     return (
-      <ClientDashboard
-        data={clientData}
-        isDark={isDark}
-        onToggleTheme={toggleTheme}
-        onLogout={() => void handleClientLogout()}
-      />
+      <Suspense fallback={loadingSpinner}>
+        <ClientDashboard
+          data={clientData}
+          isDark={isDark}
+          onToggleTheme={toggleTheme}
+          onLogout={() => void handleClientLogout()}
+        />
+      </Suspense>
     );
   }
 

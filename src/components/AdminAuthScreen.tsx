@@ -68,15 +68,17 @@ export function AdminAuthScreen({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F2F3F5] dark:bg-[#0B0D12]">
-      <header className="w-full max-w-[1200px] mx-auto px-6 py-5 flex items-center justify-between gap-4">
-        <BrandMark label="S Labs Studio" />
-        <div className="flex items-center gap-3">
+    <div className="min-h-screen flex flex-col bg-[#F2F3F5] dark:bg-[#0B0D12] pb-[env(safe-area-inset-bottom)]">
+      <header className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <BrandMark label="S Labs Studio" />
+        </div>
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
           <button
             type="button"
             onClick={onBackToClient}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5C6470] dark:text-[#9CA3AF] hover:text-[#0B0D10] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-10 sm:h-9 px-2 text-xs sm:text-sm font-medium text-[#5C6470] dark:text-[#9CA3AF] hover:text-[#0B0D10] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Client Portal</span>
@@ -84,9 +86,9 @@ export function AdminAuthScreen({
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-6 py-10">
-        <div className="w-full max-w-[460px] card-surface p-8 sm:p-10">
-          <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white mb-6">
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-10">
+        <div className="w-full max-w-[460px] card-surface p-6 sm:p-10">
+          <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white mb-5 sm:mb-6">
             <ShieldCheck className="h-5 w-5" />
           </div>
 
@@ -114,7 +116,7 @@ export function AdminAuthScreen({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="manager@studio.com"
-                className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF] focus:bg-white dark:focus:bg-[#13161D]"
+                className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 text-base sm:text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF] focus:bg-white dark:focus:bg-[#13161D]"
               />
             </div>
 
@@ -133,13 +135,13 @@ export function AdminAuthScreen({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter password"
-                  className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 pr-11 text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF] focus:bg-white dark:focus:bg-[#13161D]"
+                  className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 pr-12 text-base sm:text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF] focus:bg-white dark:focus:bg-[#13161D]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((p) => !p)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#6B7280] hover:text-[#0B0D10] dark:hover:text-white cursor-pointer"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 h-10 w-10 inline-flex items-center justify-center rounded-lg text-[#6B7280] hover:text-[#0B0D10] dark:hover:text-white cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -161,7 +163,7 @@ export function AdminAuthScreen({
                   value={clientPassword}
                   onChange={(e) => setClientPassword(e.target.value)}
                   placeholder="Min 6 characters — or set later"
-                  className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF] focus:bg-white dark:focus:bg-[#13161D]"
+                  className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 text-base sm:text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF] focus:bg-white dark:focus:bg-[#13161D]"
                 />
               </div>
             )}

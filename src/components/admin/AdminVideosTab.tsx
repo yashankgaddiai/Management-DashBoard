@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Archive,
   ExternalLink,
@@ -69,6 +69,15 @@ export function AdminVideosTab({
   const [editing, setEditing] = useState<VideoFormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEditing(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -253,73 +262,76 @@ export function AdminVideosTab({
       )}
 
       {/* Toolbar */}
-      <div className="card-surface p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3 flex-1">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
+      <div className="card-surface p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
+          <div className="relative w-full sm:flex-1 sm:min-w-[200px] sm:max-w-xs">
             <Search className="h-4 w-4 text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search videos…"
-              className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-[#F9FAFB] dark:bg-[#0E1117] text-sm text-[#0B0D10] dark:text-white"
+              aria-label="Search videos"
+              className="w-full h-11 sm:h-9 pl-9 pr-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-[#F9FAFB] dark:bg-[#0E1117] text-base sm:text-sm text-[#0B0D10] dark:text-white"
             />
           </div>
 
-          <select
-            value={sectionFilter}
-            onChange={(e) => setSectionFilter(e.target.value)}
-            aria-label="Filter by section"
-            className="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-[#F9FAFB] dark:bg-[#0E1117] text-xs text-[#0B0D10] dark:text-white"
-          >
-            <option value="all">All Sections</option>
-            {sections.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 sm:gap-3">
+            <select
+              value={sectionFilter}
+              onChange={(e) => setSectionFilter(e.target.value)}
+              aria-label="Filter by section"
+              className="w-full sm:w-auto h-10 sm:h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-[#F9FAFB] dark:bg-[#0E1117] text-xs text-[#0B0D10] dark:text-white"
+            >
+              <option value="all">All Sections</option>
+              {sections.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
 
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter by status"
-            className="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-[#F9FAFB] dark:bg-[#0E1117] text-xs text-[#0B0D10] dark:text-white"
-          >
-            <option value="all">All Statuses</option>
-            {VIDEO_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter by status"
+              className="w-full sm:w-auto h-10 sm:h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-[#F9FAFB] dark:bg-[#0E1117] text-xs text-[#0B0D10] dark:text-white"
+            >
+              <option value="all">All Statuses</option>
+              {VIDEO_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
 
-          <select
-            value={visibilityFilter}
-            onChange={(e) => setVisibilityFilter(e.target.value as 'all' | 'visible' | 'hidden')}
-            aria-label="Filter by client visibility"
-            className="h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-[#F9FAFB] dark:bg-[#0E1117] text-xs text-[#0B0D10] dark:text-white"
-          >
-            <option value="all">Any Visibility</option>
-            <option value="visible">Visible to Client</option>
-            <option value="hidden">Hidden from Client</option>
-          </select>
+            <select
+              value={visibilityFilter}
+              onChange={(e) => setVisibilityFilter(e.target.value as 'all' | 'visible' | 'hidden')}
+              aria-label="Filter by client visibility"
+              className="w-full sm:w-auto h-10 sm:h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-[#F9FAFB] dark:bg-[#0E1117] text-xs text-[#0B0D10] dark:text-white"
+            >
+              <option value="all">Any Visibility</option>
+              <option value="visible">Visible to Client</option>
+              <option value="hidden">Hidden from Client</option>
+            </select>
 
-          <label className="inline-flex items-center gap-1.5 text-xs text-[#5C6470] dark:text-[#9CA3AF] cursor-pointer whitespace-nowrap">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(e) => onToggleArchived(e.target.checked)}
-              className="accent-[#2563EB]"
-            />
-            <span>Show Archived</span>
-          </label>
+            <label className="inline-flex items-center justify-center sm:justify-start gap-1.5 h-10 sm:h-9 px-3 sm:px-0 rounded-xl sm:rounded-none border sm:border-0 border-[#E5E7EB] dark:border-[#262C3A] text-xs text-[#5C6470] dark:text-[#9CA3AF] cursor-pointer whitespace-nowrap">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(e) => onToggleArchived(e.target.checked)}
+                className="h-4 w-4 accent-[#2563EB]"
+              />
+              <span>Show Archived</span>
+            </label>
+          </div>
 
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1A1F29] shrink-0">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#F3F4F6] dark:bg-[#1A1F29] shrink-0 self-start sm:self-auto">
             <button
               type="button"
               onClick={() => setGroupBySheet(true)}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[34px] sm:min-h-0 px-3 py-1.5 sm:py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 groupBySheet
                   ? 'bg-[#0F1115] dark:bg-[#2563EB] text-white'
                   : 'text-[#5C6470] dark:text-[#9CA3AF]'
@@ -330,7 +342,7 @@ export function AdminVideosTab({
             <button
               type="button"
               onClick={() => setGroupBySheet(false)}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+              className={`min-h-[34px] sm:min-h-0 px-3 py-1.5 sm:py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
                 !groupBySheet
                   ? 'bg-[#0F1115] dark:bg-[#2563EB] text-white'
                   : 'text-[#5C6470] dark:text-[#9CA3AF]'
@@ -347,7 +359,7 @@ export function AdminVideosTab({
             setError(null);
             setEditing({ ...EMPTY_FORM, section: sections[0] || 'December Delivered Videos' });
           }}
-          className="h-9 px-4 rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
+          className="h-11 sm:h-9 px-4 rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
         >
           <Plus className="h-4 w-4" />
           <span>Add Video</span>
@@ -449,7 +461,124 @@ export function AdminVideosTab({
                 </div>
 
                 <div className="card-surface overflow-hidden">
-                  <div className="overflow-x-auto">
+                  {/* Mobile cards for section */}
+                  <div className="md:hidden">
+                    <div className="px-4 py-2.5 bg-[#F9FAFB] dark:bg-[#171B24] border-b border-[#ECEEF1] dark:border-[#232833] flex items-center justify-between text-xs text-[#5C6470] dark:text-[#9CA3AF]">
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select all videos in ${group.section}`}
+                          checked={allSelectedInSection}
+                          onChange={(e) => toggleSectionAll(e.target.checked)}
+                          className="h-4 w-4 rounded accent-[#2563EB]"
+                        />
+                        <span>Select all in section</span>
+                      </label>
+                      <span className="font-mono tabular-nums">{group.items.length}</span>
+                    </div>
+                    <div className="divide-y divide-[#ECEEF1] dark:divide-[#232833]">
+                      {group.items.map((v) => {
+                        const hasLink = isValidSafeUrl(v.videoUrl);
+                        return (
+                          <div
+                            key={v.id}
+                            className={`p-4 space-y-2.5 ${v.archived ? 'opacity-60' : ''}`}
+                          >
+                            <div className="flex items-start gap-3">
+                              <input
+                                type="checkbox"
+                                checked={selectedIds.includes(v.id)}
+                                onChange={() => toggleRow(v.id)}
+                                aria-label={`Select ${v.videoName}`}
+                                className="mt-1 h-4 w-4 rounded accent-[#2563EB] shrink-0"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#9CA3AF]">
+                                  <span>#{v.serialNumber}</span>
+                                  <span>·</span>
+                                  <span className={`font-sans font-semibold ${getStatusColorClass(v.status)}`}>
+                                    {v.status}
+                                  </span>
+                                  {v.totalChanges !== null && (
+                                    <>
+                                      <span>·</span>
+                                      <span>{v.totalChanges} cr</span>
+                                    </>
+                                  )}
+                                </div>
+                                <p className="text-sm font-medium text-[#0B0D10] dark:text-white mt-0.5 leading-snug">
+                                  {v.videoName}
+                                </p>
+                                {v.clientSuggestions && (
+                                  <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF] line-clamp-2 mt-1">
+                                    {v.clientSuggestions}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 pl-7">
+                              <div className="flex items-center gap-3 text-xs">
+                                <button
+                                  type="button"
+                                  onClick={() => void toggleVisibility(v)}
+                                  className={`inline-flex items-center gap-1.5 min-h-[36px] font-medium cursor-pointer ${
+                                    v.clientVisible
+                                      ? 'text-[#15803D] dark:text-[#4ADE80]'
+                                      : 'text-[#6B7280] dark:text-[#9CA3AF]'
+                                  }`}
+                                >
+                                  {v.clientVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                                  <span>{v.clientVisible ? 'Visible' : 'Hidden'}</span>
+                                </button>
+                                {hasLink ? (
+                                  <a
+                                    href={v.videoUrl!}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 min-h-[36px] text-[#2563EB] font-medium"
+                                  >
+                                    <span>Link</span>
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                ) : (
+                                  <span className="text-[#9CA3AF]">Pending</span>
+                                )}
+                              </div>
+                              <div className="inline-flex items-center gap-1 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => openEdit(v)}
+                                  aria-label={`Edit ${v.videoName}`}
+                                  className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#5C6470] hover:text-[#0B0D10] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#222734] cursor-pointer"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void toggleArchive(v)}
+                                  aria-label={v.archived ? `Restore ${v.videoName}` : `Archive ${v.videoName}`}
+                                  className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#5C6470] hover:text-[#0B0D10] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#222734] cursor-pointer"
+                                >
+                                  <Archive className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void deleteVideo(v)}
+                                  aria-label={`Delete ${v.videoName}`}
+                                  className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#5C6470] hover:text-[#DC2626] hover:bg-[#FEF2F2] dark:hover:bg-[#291114] cursor-pointer"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Tablet / Desktop table */}
+                  <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className="bg-[#F9FAFB] dark:bg-[#171B24] border-b border-[#ECEEF1] dark:border-[#232833] text-xs font-medium text-[#5C6470] dark:text-[#9CA3AF]">
@@ -577,7 +706,111 @@ export function AdminVideosTab({
         </div>
       ) : (
         <div className="card-surface overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Mobile flat list */}
+          <div className="md:hidden">
+            <div className="px-4 py-2.5 bg-[#F9FAFB] dark:bg-[#171B24] border-b border-[#ECEEF1] dark:border-[#232833] flex items-center justify-between text-xs text-[#5C6470] dark:text-[#9CA3AF]">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  aria-label="Select all videos"
+                  checked={filtered.length > 0 && selectedIds.length === filtered.length}
+                  onChange={(e) => toggleAll(e.target.checked)}
+                  className="h-4 w-4 rounded accent-[#2563EB]"
+                />
+                <span>Select all</span>
+              </label>
+              <span className="font-mono tabular-nums">{filtered.length}</span>
+            </div>
+            <div className="divide-y divide-[#ECEEF1] dark:divide-[#232833]">
+              {filtered.map((v) => {
+                const hasLink = isValidSafeUrl(v.videoUrl);
+                return (
+                  <div key={v.id} className={`p-4 space-y-2.5 ${v.archived ? 'opacity-60' : ''}`}>
+                    <div className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(v.id)}
+                        onChange={() => toggleRow(v.id)}
+                        aria-label={`Select ${v.videoName}`}
+                        className="mt-1 h-4 w-4 rounded accent-[#2563EB] shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#9CA3AF]">
+                          <span>#{v.serialNumber}</span>
+                          <span>·</span>
+                          <span className={`font-sans font-semibold ${getStatusColorClass(v.status)}`}>
+                            {v.status}
+                          </span>
+                          <span>·</span>
+                          <span className="font-sans truncate max-w-[160px]">{v.section}</span>
+                        </div>
+                        <p className="text-sm font-medium text-[#0B0D10] dark:text-white mt-0.5 leading-snug">
+                          {v.videoName}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pl-7">
+                      <div className="flex items-center gap-3 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => void toggleVisibility(v)}
+                          className={`inline-flex items-center gap-1.5 min-h-[36px] font-medium cursor-pointer ${
+                            v.clientVisible
+                              ? 'text-[#15803D] dark:text-[#4ADE80]'
+                              : 'text-[#6B7280] dark:text-[#9CA3AF]'
+                          }`}
+                        >
+                          {v.clientVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                          <span>{v.clientVisible ? 'Visible' : 'Hidden'}</span>
+                        </button>
+                        {hasLink ? (
+                          <a
+                            href={v.videoUrl!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 min-h-[36px] text-[#2563EB] font-medium"
+                          >
+                            <span>Link</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          <span className="text-[#9CA3AF]">Pending</span>
+                        )}
+                      </div>
+                      <div className="inline-flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(v)}
+                          aria-label={`Edit ${v.videoName}`}
+                          className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#5C6470] hover:text-[#0B0D10] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#222734] cursor-pointer"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void toggleArchive(v)}
+                          aria-label={v.archived ? `Restore ${v.videoName}` : `Archive ${v.videoName}`}
+                          className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#5C6470] hover:text-[#0B0D10] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#222734] cursor-pointer"
+                        >
+                          <Archive className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void deleteVideo(v)}
+                          aria-label={`Delete ${v.videoName}`}
+                          className="h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#5C6470] hover:text-[#DC2626] hover:bg-[#FEF2F2] dark:hover:bg-[#291114] cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#F9FAFB] dark:bg-[#171B24] border-b border-[#ECEEF1] dark:border-[#232833] text-xs font-medium text-[#5C6470] dark:text-[#9CA3AF]">
@@ -705,15 +938,19 @@ export function AdminVideosTab({
         </div>
       )}
 
-      {/* Add / Edit Modal */}
+      {/* Add / Edit Modal — bottom sheet on mobile, centered card on tablet/desktop */}
       {editing && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="video-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setEditing(null);
+          }}
         >
-          <div className="card-surface w-full max-w-lg max-h-[90vh] overflow-y-auto p-6">
+          <div className="card-surface w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl rounded-b-none sm:rounded-b-2xl p-5 sm:p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6">
+            <div className="w-10 h-1 rounded-full bg-[#D1D5DB] dark:bg-[#2C3342] mx-auto mb-3 sm:hidden" aria-hidden="true" />
             <div className="flex items-center justify-between mb-5">
               <h2 id="video-modal-title" className="font-display text-lg font-semibold text-[#0B0D10] dark:text-white">
                 {editing.id ? 'Edit Video Record' : 'Add Video Record'}
@@ -722,7 +959,7 @@ export function AdminVideosTab({
                 type="button"
                 onClick={() => setEditing(null)}
                 aria-label="Close dialog"
-                className="h-8 w-8 inline-flex items-center justify-center rounded-lg hover:bg-[#F3F4F6] dark:hover:bg-[#222734] cursor-pointer"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-xl hover:bg-[#F3F4F6] dark:hover:bg-[#222734] cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -738,7 +975,7 @@ export function AdminVideosTab({
                     type="text"
                     value={editing.serialNumber}
                     onChange={(e) => setEditing({ ...editing, serialNumber: e.target.value })}
-                    className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white"
+                    className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                   />
                 </div>
                 <div className="sm:col-span-3">
@@ -750,7 +987,7 @@ export function AdminVideosTab({
                     required
                     value={editing.videoName}
                     onChange={(e) => setEditing({ ...editing, videoName: e.target.value })}
-                    className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white"
+                    className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                   />
                 </div>
               </div>
@@ -764,7 +1001,7 @@ export function AdminVideosTab({
                   value={editing.videoUrl}
                   onChange={(e) => setEditing({ ...editing, videoUrl: e.target.value })}
                   placeholder="https://f.io/..."
-                  className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white"
+                  className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                 />
               </div>
 
@@ -776,7 +1013,7 @@ export function AdminVideosTab({
                   <select
                     value={editing.status}
                     onChange={(e) => setEditing({ ...editing, status: e.target.value as VideoStatus })}
-                    className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white"
+                    className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                   >
                     {VIDEO_STATUSES.map((s) => (
                       <option key={s} value={s}>
@@ -794,7 +1031,7 @@ export function AdminVideosTab({
                     min="0"
                     value={editing.totalChanges}
                     onChange={(e) => setEditing({ ...editing, totalChanges: e.target.value })}
-                    className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white font-mono tabular-nums"
+                    className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white font-mono tabular-nums"
                   />
                 </div>
                 <div>
@@ -805,7 +1042,7 @@ export function AdminVideosTab({
                     type="date"
                     value={editing.deliveryDate}
                     onChange={(e) => setEditing({ ...editing, deliveryDate: e.target.value })}
-                    className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white"
+                    className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                   />
                 </div>
               </div>
@@ -819,7 +1056,7 @@ export function AdminVideosTab({
                   list="section-suggestions"
                   value={editing.section}
                   onChange={(e) => setEditing({ ...editing, section: e.target.value })}
-                  className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white"
+                  className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                 />
                 <datalist id="section-suggestions">
                   {sections.map((s) => (
@@ -836,7 +1073,7 @@ export function AdminVideosTab({
                   rows={3}
                   value={editing.clientSuggestions}
                   onChange={(e) => setEditing({ ...editing, clientSuggestions: e.target.value })}
-                  className="w-full rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] p-3 text-sm text-[#0B0D10] dark:text-white"
+                  className="w-full rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] p-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                 />
               </div>
 
@@ -854,18 +1091,18 @@ export function AdminVideosTab({
                 <p className="text-xs text-[#DC2626]">{error}</p>
               )}
 
-              <div className="flex items-center justify-end gap-2 pt-2">
+              <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setEditing(null)}
-                  className="h-10 px-4 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] text-sm font-medium cursor-pointer"
+                  className="h-11 sm:h-10 px-4 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] text-sm font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="h-10 px-5 rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] cursor-pointer disabled:opacity-50"
+                  className="h-11 sm:h-10 px-5 rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] cursor-pointer disabled:opacity-50"
                 >
                   {saving ? 'Saving…' : 'Save Video'}
                 </button>

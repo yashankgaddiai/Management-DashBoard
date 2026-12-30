@@ -25,8 +25,8 @@ export function DeliveryPipelineChart({
   }
 
   return (
-    <div className="card-surface p-6 flex flex-col justify-between">
-      <div className="flex items-start justify-between gap-4 mb-6">
+    <div className="card-surface p-4 sm:p-6 flex flex-col justify-between h-full">
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 sm:gap-4 mb-5 sm:mb-6">
         <div>
           <h3 className="font-display text-base font-semibold text-[#0B0D10] dark:text-white">
             Deliveries by Batch
@@ -36,7 +36,7 @@ export function DeliveryPipelineChart({
           </p>
         </div>
         {activeIdx !== null && sections[activeIdx] && (
-          <div className="text-right shrink-0">
+          <div className="sm:text-right shrink-0">
             <span className="font-mono text-xs tabular-nums text-[#5C6470] dark:text-[#9CA3AF]">
               {sections[activeIdx].delivered} delivered / {sections[activeIdx].completed} completed
             </span>
@@ -44,19 +44,24 @@ export function DeliveryPipelineChart({
         )}
       </div>
 
-      <div className="grid gap-3 items-end" style={{ gridTemplateColumns: `repeat(${Math.min(sections.length, 6)}, minmax(0, 1fr))` }}>
-        {sections.slice(0, 6).map((sec, idx) => {
-          const heightPct = Math.max(18, Math.round((sec.total / maxVal) * 100));
-          const isHighlighted = activeIdx === idx;
-          return (
-            <button
-              key={sec.section}
-              type="button"
-              onMouseEnter={() => setHoveredIdx(idx)}
-              onMouseLeave={() => setHoveredIdx(null)}
-              onFocus={() => setHoveredIdx(idx)}
-              className={`group flex flex-col justify-end text-left rounded-xl p-2 transition-colors cursor-pointer ${
-                isHighlighted
+      <div className="overflow-x-auto no-scrollbar -mx-2 px-2">
+        <div
+          className="grid gap-3 items-end min-w-[340px]"
+          style={{ gridTemplateColumns: `repeat(${Math.min(sections.length, 6)}, minmax(108px, 1fr))` }}
+        >
+          {sections.slice(0, 6).map((sec, idx) => {
+            const heightPct = Math.max(18, Math.round((sec.total / maxVal) * 100));
+            const isHighlighted = activeIdx === idx;
+            return (
+              <button
+                key={sec.section}
+                type="button"
+                onClick={() => setHoveredIdx(idx)}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx(null)}
+                onFocus={() => setHoveredIdx(idx)}
+                className={`group flex flex-col justify-end text-left rounded-xl p-2 transition-colors cursor-pointer ${
+                  isHighlighted
                   ? 'bg-gradient-to-b from-[#EFF6FF]/80 to-transparent dark:from-[#1E293B]/60'
                   : 'hover:bg-[#F9FAFB] dark:hover:bg-[#191D26]'
               }`}
@@ -97,9 +102,10 @@ export function DeliveryPipelineChart({
                 <span>{sec.changes} CR</span>
                 <span>{Math.round(((sec.delivered + sec.completed) / Math.max(1, sec.total)) * 100)}%</span>
               </div>
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -191,15 +197,15 @@ export function DotMetricCard({
       : 'bg-[#93C5FD] dark:bg-[#1E40AF]';
 
   return (
-    <div className="card-surface p-5 flex items-center justify-between gap-4">
+    <div className="card-surface p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4">
       <div className="min-w-0">
         <p className="text-sm font-medium text-[#0B0D10] dark:text-white">{title}</p>
-        <p className="font-display text-4xl font-bold tracking-tight tabular-nums text-[#0B0D10] dark:text-white mt-2">
+        <p className="font-display text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-[#0B0D10] dark:text-white mt-1.5 sm:mt-2">
           {value}
         </p>
       </div>
 
-      <div className="flex items-end gap-1.5 h-16 px-2" aria-hidden="true">
+      <div className="flex items-end gap-1.5 h-12 sm:h-16 px-1 sm:px-2 order-3 sm:order-2 w-full sm:w-auto justify-start sm:justify-center" aria-hidden="true">
         {buckets.map((count, idx) => {
           const dots = Math.max(1, Math.min(5, Math.round((count / maxB) * 5)));
           const isPeak = count === maxB && count > 0;
@@ -216,7 +222,7 @@ export function DotMetricCard({
         })}
       </div>
 
-      <div className="text-right shrink-0">
+      <div className="text-right shrink-0 order-2 sm:order-3">
         <p className="text-[11px] text-[#5C6470] dark:text-[#9CA3AF]">{subLabel}</p>
         <p className="font-mono text-sm font-semibold tabular-nums text-[#0B0D10] dark:text-white mt-0.5">
           {subValue}
@@ -235,6 +241,8 @@ export function DeliverySpotlightCard({ summary }: { summary: DashboardSummary }
       <img
         src={INSIGHT_BACKDROP}
         alt=""
+        loading="lazy"
+        decoding="async"
         referrerPolicy="no-referrer"
         className="absolute inset-0 h-full w-full object-cover"
       />

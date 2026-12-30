@@ -120,7 +120,7 @@ export function AdminAccessTab({
   return (
     <div className="space-y-6">
       {/* Private Share URL */}
-      <section className="card-surface p-6">
+      <section className="card-surface p-4 sm:p-6">
         <div className="flex items-center gap-2.5 mb-2">
           <Link2 className="h-5 w-5 text-[#2563EB]" />
           <h2 className="font-display text-lg font-semibold text-[#0B0D10] dark:text-white">
@@ -158,9 +158,9 @@ export function AdminAccessTab({
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Client Password Management */}
-        <section className="card-surface p-6">
+        <section className="card-surface p-4 sm:p-6">
           <div className="flex items-center justify-between gap-3 mb-2">
             <div className="flex items-center gap-2.5">
               <KeyRound className="h-5 w-5 text-[#2563EB]" />
@@ -194,13 +194,13 @@ export function AdminAccessTab({
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Minimum 6 characters"
-                  className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 pr-11 text-sm text-[#0B0D10] dark:text-white"
+                  className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 pr-12 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPass((p) => !p)}
                   aria-label={showPass ? 'Hide password' : 'Show password'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#6B7280] cursor-pointer"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#6B7280] cursor-pointer"
                 >
                   {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -217,7 +217,7 @@ export function AdminAccessTab({
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repeat password"
-                className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 text-sm text-[#0B0D10] dark:text-white"
+                className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 text-base sm:text-sm text-[#0B0D10] dark:text-white"
               />
             </div>
 
@@ -247,7 +247,7 @@ export function AdminAccessTab({
             <button
               type="submit"
               disabled={savingPass}
-              className="h-10 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto h-11 sm:h-10 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors cursor-pointer disabled:opacity-50"
             >
               {savingPass ? 'Updating…' : 'Save Client Password'}
             </button>
@@ -255,7 +255,7 @@ export function AdminAccessTab({
         </section>
 
         {/* Client Branding */}
-        <section className="card-surface p-6">
+        <section className="card-surface p-4 sm:p-6">
           <h2 className="font-display text-lg font-semibold text-[#0B0D10] dark:text-white mb-2">
             Client & Studio Branding
           </h2>
@@ -274,7 +274,7 @@ export function AdminAccessTab({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white"
+                  className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                 />
               </div>
               <div>
@@ -286,7 +286,7 @@ export function AdminAccessTab({
                   required
                   value={studioName}
                   onChange={(e) => setStudioName(e.target.value)}
-                  className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white"
+                  className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                 />
               </div>
             </div>
@@ -302,7 +302,7 @@ export function AdminAccessTab({
                   pattern="[a-z0-9-]+"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                  className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 font-mono text-xs text-[#0B0D10] dark:text-white"
+                  className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 font-mono text-base sm:text-xs text-[#0B0D10] dark:text-white"
                 />
               </div>
               <div>
@@ -314,7 +314,7 @@ export function AdminAccessTab({
                   value={logoUrl}
                   onChange={(e) => setLogoUrl(e.target.value)}
                   placeholder="https://..."
-                  className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white"
+                  className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
                 />
               </div>
             </div>
@@ -327,7 +327,7 @@ export function AdminAccessTab({
                 type="text"
                 value={contactMessage}
                 onChange={(e) => setContactMessage(e.target.value)}
-                className="w-full h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-sm text-[#0B0D10] dark:text-white"
+                className="w-full h-11 sm:h-10 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
               />
             </div>
 
@@ -341,7 +341,7 @@ export function AdminAccessTab({
             <button
               type="submit"
               disabled={savingSettings}
-              className="h-10 px-5 rounded-xl bg-[#0F1115] dark:bg-[#1F2430] text-white text-xs font-semibold hover:bg-[#232833] cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto h-11 sm:h-10 px-5 rounded-xl bg-[#0F1115] dark:bg-[#1F2430] text-white text-xs font-semibold hover:bg-[#232833] cursor-pointer disabled:opacity-50"
             >
               {savingSettings ? 'Saving…' : 'Save Branding'}
             </button>

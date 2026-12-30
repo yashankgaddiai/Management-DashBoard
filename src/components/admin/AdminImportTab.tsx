@@ -245,9 +245,9 @@ export function AdminImportTab({ onImportCommitted }: AdminImportTabProps) {
       )}
 
       {/* Dual Ingestion Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         {/* Drop Zone */}
-        <div className="card-surface p-6 flex flex-col">
+        <div className="card-surface p-4 sm:p-6 flex flex-col">
           <div className="flex items-center gap-2.5 mb-4">
             <FileSpreadsheet className="h-5 w-5 text-[#2563EB]" />
             <h2 className="font-display text-lg font-semibold text-[#0B0D10] dark:text-white">
@@ -298,7 +298,7 @@ export function AdminImportTab({ onImportCommitted }: AdminImportTabProps) {
         </div>
 
         {/* Google Sheets Sync */}
-        <form onSubmit={handleGoogleSheetSync} className="card-surface p-6 flex flex-col justify-between">
+        <form onSubmit={handleGoogleSheetSync} className="card-surface p-4 sm:p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-2.5 mb-4">
               <Link2 className="h-5 w-5 text-[#2563EB]" />
@@ -321,7 +321,7 @@ export function AdminImportTab({ onImportCommitted }: AdminImportTabProps) {
                   value={sheetUrl}
                   onChange={(e) => setSheetUrl(e.target.value)}
                   placeholder="https://docs.google.com/spreadsheets/d/..."
-                  className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3.5 text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF]"
+                  className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3.5 text-base sm:text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF]"
                 />
               </div>
 
@@ -338,7 +338,7 @@ export function AdminImportTab({ onImportCommitted }: AdminImportTabProps) {
                   value={sheetTabName}
                   onChange={(e) => setSheetTabName(e.target.value)}
                   placeholder="Task "
-                  className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3.5 text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF]"
+                  className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3.5 text-base sm:text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF]"
                 />
               </div>
               <p className="text-xs text-[#5C6470] dark:text-[#9CA3AF] leading-relaxed">
@@ -459,8 +459,66 @@ export function AdminImportTab({ onImportCommitted }: AdminImportTabProps) {
             </div>
           )}
 
+          {/* Preview Rows — Mobile Cards */}
+          <div className="md:hidden max-h-[420px] overflow-y-auto">
+            <div className="px-4 py-2.5 bg-[#F9FAFB] dark:bg-[#171B24] border-b border-[#ECEEF1] dark:border-[#232833] flex items-center justify-between text-xs text-[#5C6470] dark:text-[#9CA3AF] sticky top-0 z-10">
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  aria-label="Select all preview rows"
+                  checked={preview.rows.length > 0 && selectedCount === preview.rows.length}
+                  onChange={(e) => toggleSelectAll(e.target.checked)}
+                  className="h-4 w-4 rounded accent-[#2563EB]"
+                />
+                <span>Select all ({selectedCount}/{preview.rows.length})</span>
+              </label>
+            </div>
+            <div className="divide-y divide-[#ECEEF1] dark:divide-[#232833] text-xs">
+              {preview.rows.map((row) => (
+                <label
+                  key={row.tempId}
+                  className={`flex items-start gap-3 p-4 cursor-pointer ${
+                    row.isDuplicate ? 'bg-[#FFFBEB]/60 dark:bg-[#291E0B]/30' : ''
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={row.selected}
+                    onChange={() => toggleRowSelected(row.tempId)}
+                    aria-label={`Include row ${row.videoName}`}
+                    className="mt-1 h-4 w-4 rounded accent-[#2563EB] shrink-0"
+                  />
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#9CA3AF]">
+                      <span>#{row.serialNumber}</span>
+                      <span>·</span>
+                      <span className={`font-sans font-semibold ${getStatusColorClass(row.status)}`}>
+                        {row.status}
+                      </span>
+                      <span>·</span>
+                      <span className="font-sans truncate max-w-[160px]">{row.section}</span>
+                    </div>
+                    <p className="text-sm font-medium text-[#0B0D10] dark:text-white leading-snug">
+                      {row.videoName}
+                    </p>
+                    <p className="text-[11px] text-[#5C6470] dark:text-[#9CA3AF] truncate">
+                      {row.isDuplicate
+                        ? 'Duplicate · '
+                        : row.linkInvalid
+                          ? 'Invalid URL · '
+                          : row.hasMissingLink
+                            ? 'Final link pending · '
+                            : 'Ready · '}
+                      {row.totalChanges !== null ? `${row.totalChanges} cr` : '—'}
+                    </p>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+
           {/* Preview Rows Table */}
-          <div className="overflow-x-auto max-h-[440px]">
+          <div className="hidden md:block overflow-x-auto max-h-[440px]">
             <table className="w-full text-left border-collapse">
               <thead className="sticky top-0 z-10 bg-[#F9FAFB] dark:bg-[#171B24] border-b border-[#ECEEF1] dark:border-[#232833] text-xs font-medium text-[#5C6470] dark:text-[#9CA3AF]">
                 <tr>
@@ -550,25 +608,25 @@ export function AdminImportTab({ onImportCommitted }: AdminImportTabProps) {
           </div>
 
           {/* Commit Toolbar */}
-          <div className="p-5 border-t border-[#ECEEF1] dark:border-[#232833] bg-[#F9FAFB] dark:bg-[#171B24] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4 text-xs">
-              <label className="inline-flex items-center gap-2 cursor-pointer text-[#0B0D10] dark:text-white">
+          <div className="p-4 sm:p-5 border-t border-[#ECEEF1] dark:border-[#232833] bg-[#F9FAFB] dark:bg-[#171B24] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3 sm:gap-4 text-xs">
+              <label className="inline-flex items-center gap-2 min-h-[32px] cursor-pointer text-[#0B0D10] dark:text-white">
                 <input
                   type="radio"
                   name="import-mode"
                   checked={commitMode === 'merge'}
                   onChange={() => setCommitMode('merge')}
-                  className="accent-[#2563EB]"
+                  className="h-4 w-4 accent-[#2563EB]"
                 />
                 <span>Merge with existing records</span>
               </label>
-              <label className="inline-flex items-center gap-2 cursor-pointer text-[#0B0D10] dark:text-white">
+              <label className="inline-flex items-center gap-2 min-h-[32px] cursor-pointer text-[#0B0D10] dark:text-white">
                 <input
                   type="radio"
                   name="import-mode"
                   checked={commitMode === 'replace'}
                   onChange={() => setCommitMode('replace')}
-                  className="accent-[#2563EB]"
+                  className="h-4 w-4 accent-[#2563EB]"
                 />
                 <span>Replace all published records</span>
               </label>
@@ -578,7 +636,7 @@ export function AdminImportTab({ onImportCommitted }: AdminImportTabProps) {
               type="button"
               onClick={handleCommit}
               disabled={committing || selectedCount === 0}
-              className="h-10 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="h-11 sm:h-10 px-5 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap w-full sm:w-auto"
             >
               {committing ? 'Publishing…' : `Publish ${selectedCount} Selected Row(s)`}
             </button>

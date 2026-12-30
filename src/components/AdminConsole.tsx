@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  AlertCircle,
   Eye,
   Film,
   History,
@@ -18,7 +19,7 @@ import type {
   ImportRecord,
   VideoRecord,
 } from '../../shared/types.ts';
-import { apiFetch } from '../lib/api.ts';
+import { apiFetch, ApiError } from '../lib/api.ts';
 import { formatDateTime } from '../lib/format.ts';
 import {
   DeliveryBreakdownCard,
@@ -61,6 +62,7 @@ export function AdminConsole({
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [client, setClient] = useState<ClientRecord | null>(null);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [videos, setVideos] = useState<VideoRecord[]>([]);
@@ -72,6 +74,7 @@ export function AdminConsole({
 
   const loadAll = useCallback(async (archivedFlag = showArchived) => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [overviewRes, videosRes, importsRes, previewRes] = await Promise.all([
         apiFetch<{
@@ -91,6 +94,8 @@ export function AdminConsole({
       setSections(videosRes.sections);
       setImports(importsRes.imports);
       setPreviewData(previewRes);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : 'Unable to load dashboard data.');
     } finally {
       setLoading(false);
     }
@@ -99,6 +104,20 @@ export function AdminConsole({
   useEffect(() => {
     void loadAll(showArchived);
   }, [loadAll, showArchived]);
+
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [sidebarOpen]);
 
   async function handleCopyShareUrl() {
     if (!client) return;
@@ -130,17 +149,18 @@ export function AdminConsole({
 
       {/* Responsive Sidebar */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-[256px] shrink-0 bg-white dark:bg-[#101319] border-r border-[#E5E7EB] dark:border-[#1E232D] flex flex-col transition-transform duration-200 ${
+        aria-label="Manager sidebar"
+        className={`fixed lg:sticky top-0 left-0 z-40 h-dvh w-[264px] shrink-0 bg-white dark:bg-[#101319] border-r border-[#E5E7EB] dark:border-[#1E232D] flex flex-col transition-transform duration-200 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="h-16 px-5 flex items-center justify-between border-b border-[#ECEEF1] dark:border-[#1E232D]">
+        <div className="h-14 sm:h-16 px-5 flex items-center justify-between border-b border-[#ECEEF1] dark:border-[#1E232D]">
           <BrandMark label={client?.studioName || 'S Labs Studio'} logoUrl={client?.logoUrl} />
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation"
-            className="lg:hidden h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#5C6470]"
+            className="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-xl text-[#5C6470] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1F29] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -158,7 +178,8 @@ export function AdminConsole({
                   setActiveTab(item.id);
                   setSidebarOpen(false);
                 }}
-                className={`w-full h-10 px-3 rounded-xl text-sm font-medium flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
+                aria-current={active ? 'page' : undefined}
+                className={`w-full h-11 lg:h-10 px-3 rounded-xl text-sm font-medium flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? 'bg-[#0F1115] dark:bg-[#2563EB] text-white'
                     : 'text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1F29] hover:text-[#0B0D10] dark:hover:text-white'
@@ -171,7 +192,7 @@ export function AdminConsole({
           })}
         </nav>
 
-        <div className="p-4 border-t border-[#ECEEF1] dark:border-[#1E232D] space-y-3">
+        <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:pb-4 border-t border-[#ECEEF1] dark:border-[#1E232D] space-y-3">
           {client && (
             <div className="text-xs">
               <p className="font-medium text-[#0B0D10] dark:text-white truncate">{client.name}</p>
@@ -183,7 +204,7 @@ export function AdminConsole({
           <button
             type="button"
             onClick={onLogout}
-            className="w-full h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] text-xs font-medium text-[#4B5563] dark:text-[#D1D5DB] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1F29] flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-11 lg:h-9 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] text-xs font-medium text-[#4B5563] dark:text-[#D1D5DB] hover:bg-[#F3F4F6] dark:hover:bg-[#1A1F29] flex items-center justify-center gap-2 cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign Out</span>
@@ -193,26 +214,27 @@ export function AdminConsole({
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-20 h-16 px-5 lg:px-8 bg-[#F2F3F5]/90 dark:bg-[#0B0D12]/90 backdrop-blur-md border-b border-[#E5E7EB]/80 dark:border-[#1E232D] flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-20 h-14 sm:h-16 px-4 sm:px-5 lg:px-8 bg-[#F2F3F5]/90 dark:bg-[#0B0D12]/90 backdrop-blur-md border-b border-[#E5E7EB]/80 dark:border-[#1E232D] flex items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open navigation"
-              className="lg:hidden h-9 w-9 inline-flex items-center justify-center rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-white dark:bg-[#13161D] cursor-pointer"
+              className="lg:hidden h-10 w-10 inline-flex items-center justify-center rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-white dark:bg-[#13161D] cursor-pointer shrink-0"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <h1 className="font-display text-xl lg:text-2xl font-bold tracking-tight text-[#0B0D10] dark:text-white truncate">
+            <h1 className="font-display text-lg sm:text-xl lg:text-2xl font-bold tracking-tight text-[#0B0D10] dark:text-white truncate">
               {pageTitle}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {client && (
               <button
                 type="button"
                 onClick={handleCopyShareUrl}
+                aria-label={copiedShare ? 'Client link copied' : 'Copy Client URL'}
                 className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-[#E5E7EB] dark:border-[#262C3A] bg-white dark:bg-[#13161D] text-xs font-medium text-[#0B0D10] dark:text-white hover:bg-[#F9FAFB] dark:hover:bg-[#1A1F29] cursor-pointer whitespace-nowrap"
               >
                 {copiedShare ? <Check className="h-3.5 w-3.5 text-[#16A34A]" /> : <Copy className="h-3.5 w-3.5" />}
@@ -223,7 +245,8 @@ export function AdminConsole({
             <button
               type="button"
               onClick={() => setActiveTab('import')}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#0F1115] dark:bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] cursor-pointer whitespace-nowrap"
+              aria-label="Import Sheet"
+              className="inline-flex items-center justify-center gap-1.5 h-10 w-10 sm:w-auto sm:h-9 sm:px-4 rounded-full bg-[#0F1115] dark:bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] cursor-pointer whitespace-nowrap shrink-0"
             >
               <Upload className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Import Sheet</span>
@@ -231,27 +254,46 @@ export function AdminConsole({
           </div>
         </header>
 
-        <main className="flex-1 p-5 lg:p-8 max-w-[1380px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-5 lg:p-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8 max-w-[1380px] w-full mx-auto">
+          {loadError && (
+            <div
+              role="alert"
+              className="mb-5 rounded-2xl p-4 bg-[#FEF2F2] dark:bg-[#291114] border border-[#FECACA] dark:border-[#7F1D1D] text-sm text-[#991B1B] dark:text-[#FCA5A5] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                <span>{loadError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadAll(showArchived)}
+                className="self-start sm:self-auto h-9 px-3.5 rounded-xl bg-[#991B1B] dark:bg-[#DC2626] text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
           {loading && !summary ? (
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <div className="lg:col-span-2 h-[320px] rounded-2xl bg-white dark:bg-[#13161D] animate-pulse" />
-              <div className="h-[320px] rounded-2xl bg-white dark:bg-[#13161D] animate-pulse" />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+              <div className="lg:col-span-2 h-[300px] sm:h-[320px] rounded-2xl bg-white dark:bg-[#13161D] animate-pulse" />
+              <div className="h-[260px] sm:h-[320px] rounded-2xl bg-white dark:bg-[#13161D] animate-pulse" />
             </div>
           ) : activeTab === 'overview' && summary && client ? (
-            <div className="space-y-6">
+            <div className="space-y-5 sm:space-y-6">
               {/* Top Bento Row — matches reference composition */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-                <div className="lg:col-span-2">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+                <div className="lg:col-span-2 min-w-0">
                   <DeliveryPipelineChart sections={summary.sectionBreakdown} />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <DeliveryBreakdownCard summary={summary} />
                 </div>
               </div>
 
               {/* Bottom Bento Row */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
-                <div className="lg:col-span-2 flex flex-col gap-5">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
+                <div className="lg:col-span-2 flex flex-col gap-4 sm:gap-5 min-w-0">
                   <DotMetricCard
                     title="Delivered to Client"
                     value={summary.delivered}
@@ -273,7 +315,7 @@ export function AdminConsole({
               </div>
 
               {/* Sync Status & Recent Imports */}
-              <div className="card-surface p-6">
+              <div className="card-surface p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                   <div>
                     <h2 className="font-display text-base font-semibold text-[#0B0D10] dark:text-white">
@@ -329,7 +371,51 @@ export function AdminConsole({
             <AdminImportTab onImportCommitted={() => void loadAll(showArchived)} />
           ) : activeTab === 'history' ? (
             <div className="card-surface overflow-hidden">
-              <div className="overflow-x-auto">
+              {/* Mobile History Cards */}
+              <div className="md:hidden divide-y divide-[#ECEEF1] dark:divide-[#232833]">
+                {imports.length === 0 ? (
+                  <p className="py-10 text-center text-xs text-[#5C6470] dark:text-[#9CA3AF]">
+                    No import records yet.
+                  </p>
+                ) : (
+                  imports.map((imp) => (
+                    <div key={imp.id} className="p-4 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-semibold text-[#0B0D10] dark:text-white leading-snug">
+                          {imp.sourceName}
+                        </span>
+                        <span className="font-mono tabular-nums text-[11px] text-[#6B7280] dark:text-[#9CA3AF] shrink-0">
+                          {imp.mode}
+                        </span>
+                      </div>
+                      <p className="font-mono tabular-nums text-[11px] text-[#5C6470] dark:text-[#9CA3AF]">
+                        {formatDateTime(imp.importedAt)} · {imp.sourceType.replace('_', ' ')}
+                      </p>
+                      <div className="grid grid-cols-4 gap-2 pt-1 font-mono tabular-nums text-[11px]">
+                        <div>
+                          <span className="block text-[#6B7280] dark:text-[#9CA3AF]">Imported</span>
+                          <span className="font-semibold text-[#15803D] dark:text-[#4ADE80]">{imp.importedRows}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[#6B7280] dark:text-[#9CA3AF]">Skipped</span>
+                          <span className="font-semibold text-[#0B0D10] dark:text-white">{imp.skippedRows}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[#6B7280] dark:text-[#9CA3AF]">Dupes</span>
+                          <span className="font-semibold text-[#B45309] dark:text-[#FBBF24]">{imp.duplicatesFound}</span>
+                        </div>
+                        <div>
+                          <span className="block text-[#6B7280] dark:text-[#9CA3AF]">Missing</span>
+                          <span className="font-semibold text-[#5C6470] dark:text-[#9CA3AF]">{imp.missingLinks}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Tablet / Desktop History Table */}
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="bg-[#F9FAFB] dark:bg-[#171B24] border-b border-[#ECEEF1] dark:border-[#232833] text-xs font-medium text-[#5C6470] dark:text-[#9CA3AF]">
@@ -395,13 +481,13 @@ export function AdminConsole({
             />
           ) : activeTab === 'preview' && previewData ? (
             <div className="space-y-4">
-              <div className="rounded-xl p-3.5 bg-[#EFF6FF] dark:bg-[#172554]/50 border border-[#BFDBFE] dark:border-[#1E3A8A] text-xs text-[#1E40AF] dark:text-[#93C5FD] flex items-center justify-between gap-3">
+              <div className="rounded-xl p-3.5 bg-[#EFF6FF] dark:bg-[#172554]/50 border border-[#BFDBFE] dark:border-[#1E3A8A] text-xs text-[#1E40AF] dark:text-[#93C5FD] flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
                 <span>Live preview of the exact records visible to your authenticated client.</span>
                 {client && (
                   <button
                     type="button"
                     onClick={() => onOpenClientPortal(client.slug)}
-                    className="font-semibold underline cursor-pointer whitespace-nowrap"
+                    className="self-start sm:self-auto font-semibold underline cursor-pointer whitespace-nowrap"
                   >
                     Open client login page
                   </button>
@@ -411,6 +497,53 @@ export function AdminConsole({
             </div>
           ) : null}
         </main>
+
+        {/* Compact Mobile Bottom Navigation Bar (56px + safe area) */}
+        <nav
+          aria-label="Quick navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-white/95 dark:bg-[#101319]/95 backdrop-blur-md border-t border-[#E5E7EB] dark:border-[#1E232D] pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="grid grid-cols-5 h-14">
+            {([
+              { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+              { id: 'videos', label: 'Videos', icon: Film },
+              { id: 'import', label: 'Import', icon: Upload },
+              { id: 'access', label: 'Access', icon: KeyRound },
+            ] as const).map((item) => {
+              const Icon = item.icon;
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                    active
+                      ? 'text-[#0B0D10] dark:text-[#60A5FA]'
+                      : 'text-[#6B7280] dark:text-[#9CA3AF]'
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 ${active ? 'stroke-[2.25]' : ''}`} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="More navigation options"
+              className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
+                activeTab === 'history' || activeTab === 'preview'
+                  ? 'text-[#0B0D10] dark:text-[#60A5FA]'
+                  : 'text-[#6B7280] dark:text-[#9CA3AF]'
+              }`}
+            >
+              <Menu className="h-4 w-4" />
+              <span>More</span>
+            </button>
+          </div>
+        </nav>
       </div>
     </div>
   );

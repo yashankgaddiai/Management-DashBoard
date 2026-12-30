@@ -19,13 +19,26 @@
   }
 
   body {
-    @apply bg-[#F2F3F5] text-[#0B0D10] dark:bg-[#0B0D12] dark:text-[#F3F4F6] transition-colors duration-200;
+    @apply bg-[#F2F3F5] text-[#0B0D10] dark:bg-[#0B0D12] dark:text-[#F3F4F6] transition-colors duration-200 overflow-x-clip;
+  }
+
+  button, a, select, input {
+    touch-action: manipulation;
   }
 
   *:focus-visible {
     outline: 2px solid #2563EB;
     outline-offset: 2px;
   }
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Editorial hatched bar patterns inspired by clean bento analytics */

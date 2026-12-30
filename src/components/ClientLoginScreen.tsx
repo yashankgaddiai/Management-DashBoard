@@ -87,36 +87,36 @@ export function ClientLoginScreen({
   const secs = countdownSec % 60;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F2F3F5] dark:bg-[#0B0D12]">
-      <header className="w-full max-w-[1200px] mx-auto px-6 py-5 flex items-center justify-between gap-4">
+    <div className="min-h-screen flex flex-col bg-[#F2F3F5] dark:bg-[#0B0D12] pb-[env(safe-area-inset-bottom)]">
+      <header className="w-full max-w-[1200px] mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-3">
         <BrandMark label="Video Delivery" />
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
           <button
             type="button"
             onClick={onOpenAdmin}
-            className="text-sm font-medium text-[#5C6470] dark:text-[#9CA3AF] hover:text-[#0B0D10] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer px-3 py-2 rounded-lg"
+            className="text-xs sm:text-sm font-medium text-[#5C6470] dark:text-[#9CA3AF] hover:text-[#0B0D10] dark:hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer px-2.5 sm:px-3 min-h-[40px] rounded-lg inline-flex items-center"
           >
             Manager Login
           </button>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-6 py-12">
+      <main className="flex-1 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
         <div className="w-full max-w-[440px]">
-          <div className="card-surface p-8 sm:p-10">
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFF6FF] dark:bg-[#172554] text-[#2563EB] dark:text-[#60A5FA] mb-6">
+          <div className="card-surface p-6 sm:p-10">
+            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#EFF6FF] dark:bg-[#172554] text-[#2563EB] dark:text-[#60A5FA] mb-5 sm:mb-6">
               <Lock className="h-5 w-5" />
             </div>
 
-            <h1 className="font-display text-3xl sm:text-[32px] font-bold tracking-tight text-[#0B0D10] dark:text-white leading-tight [text-wrap:balance]">
+            <h1 className="font-display text-[26px] sm:text-[32px] font-bold tracking-tight text-[#0B0D10] dark:text-white leading-tight [text-wrap:balance]">
               Your videos are ready
             </h1>
-            <p className="text-[15px] text-[#5C6470] dark:text-[#9CA3AF] mt-2.5 leading-relaxed">
+            <p className="text-sm sm:text-[15px] text-[#5C6470] dark:text-[#9CA3AF] mt-2 leading-relaxed">
               Enter your private access password to view completed and delivered videos.
             </p>
 
-            <form onSubmit={handleSubmit} className="mt-7 space-y-5" noValidate>
+            <form onSubmit={handleSubmit} className="mt-6 sm:mt-7 space-y-5" noValidate>
               <div>
                 <label
                   htmlFor="client-password-input"
@@ -129,17 +129,18 @@ export function ClientLoginScreen({
                     id="client-password-input"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
+                    enterKeyHint="go"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     disabled={submitting || isRateLimited}
                     placeholder="Enter access password"
-                    className="w-full h-12 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 pr-12 text-[15px] text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF] focus:bg-white dark:focus:bg-[#13161D] focus:border-[#2563EB] transition-colors disabled:opacity-60"
+                    className="w-full h-12 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-4 pr-14 text-base sm:text-[15px] text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF] focus:bg-white dark:focus:bg-[#13161D] focus:border-[#2563EB] transition-colors disabled:opacity-60"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 h-9 w-9 inline-flex items-center justify-center rounded-lg text-[#6B7280] hover:text-[#0B0D10] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#1F2430] transition-colors cursor-pointer"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-11 w-11 inline-flex items-center justify-center rounded-lg text-[#6B7280] hover:text-[#0B0D10] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#1F2430] transition-colors cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
