@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { parseSpreadsheetBuffer } from '../shared/importer.ts';
 import type {
@@ -71,7 +72,12 @@ export interface DatabaseState {
 }
 
 const DEFAULT_DB_DIR = path.resolve(process.cwd(), 'data');
-const DEFAULT_DB_PATH = path.resolve(DEFAULT_DB_DIR, 'vdd-db.json');
+const BUNDLED_DB_PATH = path.resolve(DEFAULT_DB_DIR, 'vdd-db.json');
+const DEFAULT_DB_PATH = process.env.VDD_DB_PATH
+  ? path.resolve(process.env.VDD_DB_PATH)
+  : process.env.VERCEL
+    ? path.join(os.tmpdir(), 'vdd-db.json')
+    : BUNDLED_DB_PATH;
 const SEED_CSV_PATH = path.resolve(
   process.cwd(),
   'public',
@@ -223,6 +229,14 @@ export class VideoDeliveryDatabase {
       fs.mkdirSync(dir, { recursive: true });
     }
 
+    if (!fs.existsSync(this.dbPath) && this.dbPath !== BUNDLED_DB_PATH && fs.existsSync(BUNDLED_DB_PATH)) {
+      try {
+        fs.copyFileSync(BUNDLED_DB_PATH, this.dbPath);
+      } catch {
+        // Fall through to seed state if copy fails
+      }
+    }
+
     if (fs.existsSync(this.dbPath)) {
       try {
         const raw = fs.readFileSync(this.dbPath, 'utf-8');
@@ -263,6 +277,14 @@ export class VideoDeliveryDatabase {
     const dir = path.dirname(this.dbPath);
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
+    }
+
+    if (!fs.existsSync(this.dbPath) && this.dbPath !== BUNDLED_DB_PATH && fs.existsSync(BUNDLED_DB_PATH)) {
+      try {
+        fs.copyFileSync(BUNDLED_DB_PATH, this.dbPath);
+      } catch {
+        // Fall through to seed state if copy fails
+      }
     }
     const tmpPath = `${this.dbPath}.tmp-${process.pid}-${Date.now()}`;
     fs.writeFileSync(tmpPath, JSON.stringify(nextState, null, 2), { mode: 0o600 });

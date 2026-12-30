@@ -1138,14 +1138,6 @@ export function createApp(dbPath?: string) {
     res.json(buildClientPayload(db, client.id));
   });
 
-  return app;
-}
-
-async function startServer() {
-  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
-  const app = createApp();
-  const port = Number(process.env.PORT || 3000);
-
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
@@ -1154,6 +1146,14 @@ async function startServer() {
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });
   });
+
+  return app;
+}
+
+async function startServer() {
+  const isProd = process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
+  const app = createApp();
+  const port = Number(process.env.PORT || 3000);
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
