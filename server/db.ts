@@ -6,8 +6,24 @@ import { parseSpreadsheetBuffer } from '../shared/importer.ts';
 import type {
   ClientRecord,
   ImportRecord,
+  SheetSyncConfig,
   VideoRecord,
 } from '../shared/types.ts';
+
+export function createDefaultSyncConfig(): SheetSyncConfig {
+  return {
+    googleSheetUrl: null,
+    sheetName: 'Task ',
+    autoSyncEnabled: false,
+    intervalMinutes: 15,
+    mode: 'merge',
+    lastCheckedAt: null,
+    lastChangedAt: null,
+    lastContentHash: null,
+    lastStatus: 'idle',
+    lastMessage: null,
+  };
+}
 
 export interface StoredClient {
   id: string;
@@ -17,6 +33,7 @@ export interface StoredClient {
   logoUrl: string | null;
   contactMessage: string;
   passwordHash: string | null;
+  syncConfig?: SheetSyncConfig;
   lastUpdatedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -73,6 +90,21 @@ function inferSeedDeliveryDate(videoName: string, section: string): string | nul
   return '2025-11-18';
 }
 
+export function sanitizeSyncConfig(config?: SheetSyncConfig): Omit<SheetSyncConfig, 'lastContentHash'> {
+  const base = { ...createDefaultSyncConfig(), ...(config ?? {}) };
+  return {
+    googleSheetUrl: base.googleSheetUrl,
+    sheetName: base.sheetName,
+    autoSyncEnabled: base.autoSyncEnabled,
+    intervalMinutes: base.intervalMinutes,
+    mode: base.mode,
+    lastCheckedAt: base.lastCheckedAt,
+    lastChangedAt: base.lastChangedAt,
+    lastStatus: base.lastStatus,
+    lastMessage: base.lastMessage,
+  };
+}
+
 export function sanitizeClientRecord(client: StoredClient): ClientRecord {
   return {
     id: client.id,
@@ -82,6 +114,7 @@ export function sanitizeClientRecord(client: StoredClient): ClientRecord {
     logoUrl: client.logoUrl,
     contactMessage: client.contactMessage,
     hasPassword: Boolean(client.passwordHash),
+    syncConfig: sanitizeSyncConfig(client.syncConfig),
     lastUpdatedAt: client.lastUpdatedAt,
     createdAt: client.createdAt,
     updatedAt: client.updatedAt,
@@ -106,6 +139,7 @@ export function createSeedState(): DatabaseState {
     logoUrl: null,
     contactMessage: 'Contact the production team at S Labs Studio for access credentials.',
     passwordHash: initialPasswordHash,
+    syncConfig: createDefaultSyncConfig(),
     lastUpdatedAt: now,
     createdAt: now,
     updatedAt: now,
@@ -199,6 +233,9 @@ export class VideoDeliveryDatabase {
           parsed.sessions = (parsed.sessions || []).filter((s) => Date.parse(s.expiresAt) > nowMs);
           parsed.rateLimits = Array.isArray(parsed.rateLimits) ? parsed.rateLimits : [];
           parsed.imports = Array.isArray(parsed.imports) ? parsed.imports : [];
+          if (parsed.clients[0] && !parsed.clients[0].syncConfig) {
+            parsed.clients[0].syncConfig = createDefaultSyncConfig();
+          }
           if (
             process.env.CLIENT_DASHBOARD_PASSWORD &&
             process.env.CLIENT_DASHBOARD_PASSWORD.trim().length > 0 &&

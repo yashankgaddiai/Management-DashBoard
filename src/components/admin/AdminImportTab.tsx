@@ -8,12 +8,19 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { ColumnMapping, ImportPreviewResult } from '../../../shared/types.ts';
+import type {
+  ColumnMapping,
+  ImportPreviewResult,
+  SheetSyncConfig,
+  SheetSyncResult,
+} from '../../../shared/types.ts';
 import { apiFetch, ApiError } from '../../lib/api.ts';
-import { getStatusColorClass } from '../../lib/format.ts';
+import { formatDateTime, getStatusColorClass } from '../../lib/format.ts';
 
 interface AdminImportTabProps {
+  initialSyncConfig?: Omit<SheetSyncConfig, 'lastContentHash'>;
   onImportCommitted: () => void;
+  onSyncConfigUpdated?: (config: Omit<SheetSyncConfig, 'lastContentHash'>) => void;
 }
 
 const MAPPING_FIELDS: Array<{ key: keyof ColumnMapping; label: string }> = [
@@ -27,11 +34,23 @@ const MAPPING_FIELDS: Array<{ key: keyof ColumnMapping; label: string }> = [
   { key: 'deliveryDate', label: 'Delivery Date (optional col)' },
 ];
 
-export function AdminImportTab({ onImportCommitted }: AdminImportTabProps) {
+export function AdminImportTab({
+  initialSyncConfig,
+  onImportCommitted,
+  onSyncConfigUpdated,
+}: AdminImportTabProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
-  const [sheetUrl, setSheetUrl] = useState('');
-  const [sheetTabName, setSheetTabName] = useState('Task ');
+  const [sheetUrl, setSheetUrl] = useState(initialSyncConfig?.googleSheetUrl ?? '');
+  const [sheetTabName, setSheetTabName] = useState(initialSyncConfig?.sheetName ?? 'Task ');
+  const [autoSyncEnabled, setAutoSyncEnabled] = useState(initialSyncConfig?.autoSyncEnabled ?? false);
+  const [intervalMinutes, setIntervalMinutes] = useState(initialSyncConfig?.intervalMinutes ?? 15);
+  const [syncMode, setSyncMode] = useState<'merge' | 'replace'>(initialSyncConfig?.mode ?? 'merge');
+  const [syncConfig, setSyncConfig] = useState<Omit<SheetSyncConfig, 'lastContentHash'> | undefined>(
+    initialSyncConfig,
+  );
+  const [savingSync, setSavingSync] = useState(false);
+  const [runningSync, setRunningSync] = useState(false);
   const [loading, setLoading] = useState(false);
   const [committing, setCommitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +122,91 @@ export function AdminImportTab({ onImportCommitted }: AdminImportTabProps) {
       setError(err instanceof ApiError ? err.message : 'Failed to synchronize Google Sheet.');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleSaveAutoSync() {
+    setError(null);
+    setSuccessMsg(null);
+    const trimmed = sheetUrl.trim();
+    if (autoSyncEnabled && !trimmed) {
+      setError('Paste a Google Sheets URL before enabling auto-sync.');
+      return;
+    }
+    setSavingSync(true);
+    try {
+      const res = await apiFetch<{ syncConfig: Omit<SheetSyncConfig, 'lastContentHash'> }>(
+        '/api/admin/sync',
+        {
+          method: 'PUT',
+          body: JSON.stringify({
+            googleSheetUrl: trimmed || null,
+            sheetName: sheetTabName.trim() || 'Task ',
+            autoSyncEnabled: Boolean(trimmed) && autoSyncEnabled,
+            intervalMinutes,
+            mode: syncMode,
+          }),
+        },
+      );
+      setSyncConfig(res.syncConfig);
+      setAutoSyncEnabled(res.syncConfig.autoSyncEnabled);
+      onSyncConfigUpdated?.(res.syncConfig);
+      setSuccessMsg(
+        res.syncConfig.autoSyncEnabled
+          ? `Saved! The server will check this Google Sheet every ${res.syncConfig.intervalMinutes} minute(s) and update the dashboard automatically.`
+          : 'Google Sheet connection settings saved.',
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to save auto-sync settings.');
+    } finally {
+      setSavingSync(false);
+    }
+  }
+
+  async function handleCheckAndSyncNow() {
+    setError(null);
+    setSuccessMsg(null);
+    const trimmed = sheetUrl.trim();
+    if (!trimmed) {
+      setError('Paste a Google Sheets URL to check and update the dashboard.');
+      return;
+    }
+    setRunningSync(true);
+    try {
+      // Persist current URL/tab/mode/interval first so "Check & Update Now" always runs against what the manager sees
+      const saveRes = await apiFetch<{ syncConfig: Omit<SheetSyncConfig, 'lastContentHash'> }>(
+        '/api/admin/sync',
+        {
+          method: 'PUT',
+          body: JSON.stringify({
+            googleSheetUrl: trimmed,
+            sheetName: sheetTabName.trim() || 'Task ',
+            autoSyncEnabled,
+            intervalMinutes,
+            mode: syncMode,
+          }),
+        },
+      );
+      setSyncConfig(saveRes.syncConfig);
+      onSyncConfigUpdated?.(saveRes.syncConfig);
+
+      const res = await apiFetch<{
+        syncConfig: Omit<SheetSyncConfig, 'lastContentHash'>;
+        result: SheetSyncResult;
+      }>('/api/admin/sync/run', {
+        method: 'POST',
+        body: JSON.stringify({ force: false }),
+      });
+      setSyncConfig(res.syncConfig);
+      onSyncConfigUpdated?.(res.syncConfig);
+      setSuccessMsg(res.result.message);
+      if (res.result.changed) {
+        onImportCommitted();
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to check the Google Sheet.');
+    } finally {
+      setRunningSync(false);
     }
   }
 
@@ -341,20 +445,95 @@ export function AdminImportTab({ onImportCommitted }: AdminImportTabProps) {
                   className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3.5 text-base sm:text-sm text-[#0B0D10] dark:text-white placeholder:text-[#9CA3AF]"
                 />
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label
+                    htmlFor="sync-interval"
+                    className="block text-xs font-medium text-[#374151] dark:text-[#D1D5DB] mb-1.5"
+                  >
+                    Auto-check interval
+                  </label>
+                  <select
+                    id="sync-interval"
+                    value={intervalMinutes}
+                    onChange={(e) => setIntervalMinutes(Number(e.target.value))}
+                    className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
+                  >
+                    <option value={5}>Every 5 minutes</option>
+                    <option value={15}>Every 15 minutes</option>
+                    <option value={30}>Every 30 minutes</option>
+                    <option value={60}>Every 1 hour</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="sync-mode"
+                    className="block text-xs font-medium text-[#374151] dark:text-[#D1D5DB] mb-1.5"
+                  >
+                    Update mode
+                  </label>
+                  <select
+                    id="sync-mode"
+                    value={syncMode}
+                    onChange={(e) => setSyncMode(e.target.value as 'merge' | 'replace')}
+                    className="w-full h-11 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] bg-[#FAFAFB] dark:bg-[#0E1117] px-3 text-base sm:text-sm text-[#0B0D10] dark:text-white"
+                  >
+                    <option value="merge">Merge (update & add new)</option>
+                    <option value="replace">Replace (mirror sheet)</option>
+                  </select>
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2.5 text-xs text-[#0B0D10] dark:text-white cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={autoSyncEnabled}
+                  onChange={(e) => setAutoSyncEnabled(e.target.checked)}
+                  className="h-4 w-4 accent-[#2563EB]"
+                />
+                <span>Automatically check this sheet and update the dashboard</span>
+              </label>
+
+              {syncConfig?.lastCheckedAt && (
+                <p className="text-[11px] font-mono tabular-nums text-[#5C6470] dark:text-[#9CA3AF]">
+                  Last checked: {formatDateTime(syncConfig.lastCheckedAt)}
+                  {syncConfig.lastMessage ? ` · ${syncConfig.lastMessage}` : ''}
+                </p>
+              )}
+
               <p className="text-xs text-[#5C6470] dark:text-[#9CA3AF] leading-relaxed">
                 Works with sheets shared as &ldquo;Anyone with the link can view&rdquo; or when <span className="font-mono text-[11px]">GOOGLE_SHEETS_API_KEY</span> is set on the server.
               </p>
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="mt-5 h-11 px-5 rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            <span>{loading ? 'Synchronizing…' : 'Fetch & Preview Sheet'}</span>
-          </button>
+          <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              type="button"
+              onClick={() => void handleCheckAndSyncNow()}
+              disabled={runningSync || savingSync || loading}
+              className="h-11 px-4 rounded-xl bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${runningSync ? 'animate-spin' : ''}`} />
+              <span>{runningSync ? 'Checking…' : 'Check & Update Now'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSaveAutoSync()}
+              disabled={savingSync || runningSync || loading}
+              className="h-11 px-4 rounded-xl bg-[#0F1115] dark:bg-[#1F2430] text-white text-xs font-semibold hover:bg-[#232833] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {savingSync ? 'Saving…' : 'Save Auto-Sync'}
+            </button>
+            <button
+              type="submit"
+              disabled={loading || runningSync}
+              className="h-11 px-4 rounded-xl border border-[#D1D5DB] dark:border-[#2C3342] text-xs font-semibold text-[#0B0D10] dark:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#1F2430] transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {loading ? 'Loading…' : 'Preview First'}
+            </button>
+          </div>
         </form>
       </div>
 

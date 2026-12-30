@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  RefreshCw,
   Upload,
   X,
   Copy,
@@ -17,6 +18,8 @@ import type {
   ClientRecord,
   DashboardSummary,
   ImportRecord,
+  SheetSyncConfig,
+  SheetSyncResult,
   VideoRecord,
 } from '../../shared/types.ts';
 import { apiFetch, ApiError } from '../lib/api.ts';
@@ -71,6 +74,8 @@ export function AdminConsole({
   const [previewData, setPreviewData] = useState<ClientDashboardPayload | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [syncingNow, setSyncingNow] = useState(false);
+  const [syncBanner, setSyncBanner] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   const loadAll = useCallback(async (archivedFlag = showArchived) => {
     setLoading(true);
@@ -104,6 +109,61 @@ export function AdminConsole({
   useEffect(() => {
     void loadAll(showArchived);
   }, [loadAll, showArchived]);
+
+  // Silently check for server-side auto-sync updates while the admin console is visible
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      void apiFetch<{
+        client: ClientRecord;
+        summary: DashboardSummary;
+      }>('/api/admin/overview')
+        .then((res) => {
+          setClient((prev) => {
+            const changed =
+              prev &&
+              (prev.lastUpdatedAt !== res.client.lastUpdatedAt ||
+                prev.syncConfig?.lastCheckedAt !== res.client.syncConfig?.lastCheckedAt);
+            if (changed && prev.lastUpdatedAt !== res.client.lastUpdatedAt) {
+              void loadAll(showArchived);
+            }
+            return res.client;
+          });
+          setSummary(res.summary);
+        })
+        .catch(() => {
+          // Ignore transient poll errors
+        });
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [loadAll, showArchived]);
+
+  async function handleRunSyncNow() {
+    if (!client?.syncConfig?.googleSheetUrl || syncingNow) return;
+    setSyncingNow(true);
+    setSyncBanner(null);
+    try {
+      const res = await apiFetch<{
+        syncConfig: Omit<SheetSyncConfig, 'lastContentHash'>;
+        result: SheetSyncResult;
+      }>('/api/admin/sync/run', {
+        method: 'POST',
+        body: JSON.stringify({ force: false }),
+      });
+      setClient((prev) => (prev ? { ...prev, syncConfig: res.syncConfig } : prev));
+      setSyncBanner({ kind: 'ok', text: res.result.message });
+      if (res.result.changed) {
+        await loadAll(showArchived);
+      }
+    } catch (err) {
+      setSyncBanner({
+        kind: 'error',
+        text: err instanceof ApiError ? err.message : 'Failed to check Google Sheet.',
+      });
+    } finally {
+      setSyncingNow(false);
+    }
+  }
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -281,6 +341,68 @@ export function AdminConsole({
             </div>
           ) : activeTab === 'overview' && summary && client ? (
             <div className="space-y-5 sm:space-y-6">
+              {/* Connected Google Sheet Auto-Sync Bar */}
+              <div className="card-surface p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-xs">
+                    <span className="font-semibold text-[#0B0D10] dark:text-white">
+                      Google Sheet Sync
+                    </span>
+                    <span className="text-[#9CA3AF]">·</span>
+                    <span
+                      className={
+                        client.syncConfig?.googleSheetUrl
+                          ? client.syncConfig.autoSyncEnabled
+                            ? 'text-[#15803D] dark:text-[#4ADE80] font-medium'
+                            : 'text-[#5C6470] dark:text-[#9CA3AF] font-medium'
+                          : 'text-[#6B7280] dark:text-[#9CA3AF]'
+                      }
+                    >
+                      {client.syncConfig?.googleSheetUrl
+                        ? client.syncConfig.autoSyncEnabled
+                          ? `Auto-checking every ${client.syncConfig.intervalMinutes} min`
+                          : 'Connected (manual check)'
+                        : 'No sheet connected yet'}
+                    </span>
+                  </div>
+                  <p
+                    className={`text-xs font-mono tabular-nums truncate ${
+                      syncBanner?.kind === 'error' ||
+                      (!syncBanner && client.syncConfig?.lastStatus === 'error')
+                        ? 'text-[#DC2626] dark:text-[#F87171]'
+                        : 'text-[#5C6470] dark:text-[#9CA3AF]'
+                    }`}
+                  >
+                    {syncBanner
+                      ? syncBanner.text
+                      : client.syncConfig?.lastCheckedAt
+                        ? `Last checked ${formatDateTime(client.syncConfig.lastCheckedAt)}${client.syncConfig.lastMessage ? ` · ${client.syncConfig.lastMessage}` : ''}`
+                        : 'Connect a Google Sheets URL in Import & Sync to automatically update this dashboard.'}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {client.syncConfig?.googleSheetUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleRunSyncNow()}
+                      disabled={syncingNow}
+                      className="h-10 sm:h-9 px-3.5 rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? 'animate-spin' : ''}`} />
+                      <span>{syncingNow ? 'Checking…' : 'Check & Update Now'}</span>
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('import')}
+                    className="h-10 sm:h-9 px-3.5 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-white dark:bg-[#13161D] text-xs font-medium text-[#0B0D10] dark:text-white hover:bg-[#F9FAFB] dark:hover:bg-[#1A1F29] cursor-pointer whitespace-nowrap"
+                  >
+                    {client.syncConfig?.googleSheetUrl ? 'Settings' : 'Connect Sheet'}
+                  </button>
+                </div>
+              </div>
+
               {/* Top Bento Row — matches reference composition */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 items-stretch">
                 <div className="lg:col-span-2 min-w-0">
@@ -368,7 +490,13 @@ export function AdminConsole({
               onChanged={() => void loadAll(showArchived)}
             />
           ) : activeTab === 'import' ? (
-            <AdminImportTab onImportCommitted={() => void loadAll(showArchived)} />
+            <AdminImportTab
+              initialSyncConfig={client?.syncConfig}
+              onImportCommitted={() => void loadAll(showArchived)}
+              onSyncConfigUpdated={(nextCfg) =>
+                setClient((prev) => (prev ? { ...prev, syncConfig: nextCfg } : prev))
+              }
+            />
           ) : activeTab === 'history' ? (
             <div className="card-surface overflow-hidden">
               {/* Mobile History Cards */}

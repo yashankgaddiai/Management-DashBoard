@@ -8,6 +8,28 @@ export const VIDEO_STATUSES: VideoStatus[] = [
   'Delivered',
 ];
 
+export interface SheetSyncConfig {
+  googleSheetUrl: string | null;
+  sheetName: string;
+  autoSyncEnabled: boolean;
+  intervalMinutes: number;
+  mode: 'merge' | 'replace';
+  lastCheckedAt: string | null;
+  lastChangedAt: string | null;
+  lastContentHash: string | null;
+  lastStatus: 'idle' | 'updated' | 'unchanged' | 'error';
+  lastMessage: string | null;
+}
+
+export interface SheetSyncResult {
+  changed: boolean;
+  added: number;
+  updated: number;
+  totalVideos: number;
+  checkedAt: string;
+  message: string;
+}
+
 export interface ClientRecord {
   id: string;
   name: string;
@@ -16,6 +38,7 @@ export interface ClientRecord {
   logoUrl: string | null;
   contactMessage: string;
   hasPassword: boolean;
+  syncConfig?: Omit<SheetSyncConfig, 'lastContentHash'>;
   lastUpdatedAt: string;
   createdAt: string;
   updatedAt: string;

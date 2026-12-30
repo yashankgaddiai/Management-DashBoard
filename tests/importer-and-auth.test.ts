@@ -11,6 +11,8 @@ import {
   parseSpreadsheetBuffer,
   validateExternalUrl,
 } from '../shared/importer.ts';
+import { VideoDeliveryDatabase } from '../server/db.ts';
+import { applySyncedRows } from '../server/sheetSync.ts';
 import { createApp } from '../server.ts';
 
 const CSV_PATH = path.resolve(
@@ -273,4 +275,118 @@ describe('Auth, protected routes, and rate limiting', () => {
     assert.equal(fifth.status, 429);
     assert.ok(fifth.headers.get('retry-after'));
   });
+
+  it('protects /api/admin/sync and validates Google Sheets URLs', async () => {
+    const unauth = await fetch(`${baseUrl}/api/admin/sync`);
+    assert.equal(unauth.status, 401);
+
+    const badPut = await fetch(`${baseUrl}/api/admin/sync`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'VideoDeliveryDashboard',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({
+        googleSheetUrl: 'https://evil.example/spreadsheets/d/12345',
+        autoSyncEnabled: true,
+        intervalMinutes: 15,
+        mode: 'merge',
+      }),
+    });
+    assert.equal(badPut.status, 400);
+
+    const validUrl =
+      'https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit#gid=0';
+    const okPut = await fetch(`${baseUrl}/api/admin/sync`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'VideoDeliveryDashboard',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({
+        googleSheetUrl: validUrl,
+        sheetName: 'Task ',
+        autoSyncEnabled: true,
+        intervalMinutes: 15,
+        mode: 'merge',
+      }),
+    });
+    assert.equal(okPut.status, 200);
+    const putJson = (await okPut.json()) as {
+      syncConfig: {
+        googleSheetUrl: string;
+        autoSyncEnabled: boolean;
+        intervalMinutes: number;
+        mode: string;
+      };
+    };
+    assert.equal(putJson.syncConfig.googleSheetUrl, validUrl);
+    assert.equal(putJson.syncConfig.autoSyncEnabled, true);
+    assert.equal(putJson.syncConfig.intervalMinutes, 15);
+    assert.equal(putJson.syncConfig.mode, 'merge');
+  });
 });
+
+describe('Google Sheet auto-sync merge and change detection', () => {
+  it('updates existing video link and status in-place without duplicating, and skips unchanged syncs', () => {
+    const tmpPath = path.join(os.tmpdir(), `vdd-sync-test-${Date.now()}.json`);
+    try {
+      const db = new VideoDeliveryDatabase(tmpPath);
+      const client = db.getPrimaryClient();
+      const stickyBefore = db
+        .getClientVideos(client.id)
+        .find((v) => v.videoName.includes('The Sticky Floors'));
+      assert.ok(stickyBefore, 'Expected seeded Sticky Floors video');
+      assert.equal(stickyBefore.videoUrl, null);
+      const initialCount = db.getClientVideos(client.id).filter((v) => !v.archived).length;
+
+      // Simulate sheet update filling in the blank Frame.io link and changing status
+      const preview = parseMatrixToPreview({
+        sourceType: 'google_sheets',
+        sourceName: 'Google Sheet (Task )',
+        sourceUrl:
+          'https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit',
+        matrix: [
+          ['S NO', 'Video Name', 'Link', 'Progress', 'Total Changes Made', 'Client Suggestions'],
+          [
+            stickyBefore.serialNumber,
+            stickyBefore.videoName,
+            'https://f.io/stickyFinal99',
+            'Delivered',
+            String(stickyBefore.totalChanges ?? 0),
+            'Link added',
+          ],
+        ],
+        existingVideos: db.getClientVideos(client.id),
+      });
+
+      const firstRun = applySyncedRows(db, client, preview, {
+        mode: 'merge',
+        trigger: 'auto',
+      });
+      assert.equal(firstRun.changed, true);
+      assert.equal(firstRun.added, 0);
+      assert.equal(firstRun.updated, 1);
+
+      const videosAfter = db.getClientVideos(client.id).filter((v) => !v.archived);
+      assert.equal(videosAfter.length, initialCount);
+      const stickyAfter = videosAfter.find((v) => v.id === stickyBefore.id);
+      assert.ok(stickyAfter);
+      assert.equal(stickyAfter.videoUrl, 'https://f.io/stickyFinal99');
+
+      // Re-running with identical sheet rows should detect no change via SHA-256 hash
+      const secondRun = applySyncedRows(db, client, preview, {
+        mode: 'merge',
+        trigger: 'auto',
+      });
+      assert.equal(secondRun.changed, false);
+      assert.equal(secondRun.added, 0);
+      assert.equal(secondRun.updated, 0);
+    } finally {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    }
+  });
+});
+

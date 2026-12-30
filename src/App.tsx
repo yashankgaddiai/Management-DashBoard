@@ -131,8 +131,25 @@ export default function App() {
       .finally(() => {
         if (active) setLoadingDashboard(false);
       });
+    const interval = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      apiFetch<ClientDashboardPayload>(
+        `/api/client/${encodeURIComponent(activeClientSlug)}/dashboard`,
+      )
+        .then((payload) => {
+          if (!active) return;
+          setClientData((prev) =>
+            !prev || prev.client.lastUpdatedAt !== payload.client.lastUpdatedAt ? payload : prev,
+          );
+        })
+        .catch(() => {
+          // Ignore transient background refresh errors
+        });
+    }, 60_000);
+
     return () => {
       active = false;
+      window.clearInterval(interval);
     };
   }, [route.view, activeClientSlug, isClientAuthedForSlug, refreshSession]);
 
