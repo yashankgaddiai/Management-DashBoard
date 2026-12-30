@@ -302,6 +302,20 @@ export function AdminConsole({
               </button>
             )}
             <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />
+            {client?.syncConfig?.googleSheetUrl && (
+              <button
+                type="button"
+                onClick={() => void handleRunSyncNow()}
+                disabled={syncingNow}
+                aria-label="Update from Sheet"
+                className="inline-flex items-center justify-center gap-1.5 h-10 w-10 sm:w-auto sm:h-9 sm:px-3.5 rounded-full border border-[#E5E7EB] dark:border-[#262C3A] bg-white dark:bg-[#13161D] text-xs font-semibold text-[#0B0D10] dark:text-white hover:bg-[#F9FAFB] dark:hover:bg-[#1A1F29] cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">
+                  {syncingNow ? 'Updating…' : 'Update from Sheet'}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setActiveTab('import')}

@@ -41,6 +41,8 @@ export default function App() {
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [clientData, setClientData] = useState<ClientDashboardPayload | null>(null);
   const [loadingDashboard, setLoadingDashboard] = useState(false);
+  const [syncingClientSheet, setSyncingClientSheet] = useState(false);
+  const [clientSyncNotice, setClientSyncNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('vdd_theme') === 'dark';
@@ -162,7 +164,38 @@ export default function App() {
       // Proceed to refresh session state even if network dropped
     }
     setClientData(null);
+    setClientSyncNotice(null);
     await refreshSession();
+  }
+
+  async function handleClientSyncFromSheet() {
+    if (!activeClientSlug || syncingClientSheet) return;
+    setSyncingClientSheet(true);
+    setClientSyncNotice(null);
+    try {
+      const res = await apiFetch<ClientDashboardPayload & { syncResult?: { message?: string } }>(
+        `/api/client/${encodeURIComponent(activeClientSlug)}/sync`,
+        { method: 'POST' },
+      );
+      const { syncResult, ...payload } = res;
+      setClientData(payload);
+      setClientSyncNotice({
+        kind: 'ok',
+        text: syncResult?.message || 'Dashboard updated from Google Sheet.',
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setClientData(null);
+        void refreshSession();
+        return;
+      }
+      setClientSyncNotice({
+        kind: 'error',
+        text: err instanceof ApiError ? err.message : 'Failed to fetch latest data from the sheet.',
+      });
+    } finally {
+      setSyncingClientSheet(false);
+    }
   }
 
   async function handleAdminLogout() {
@@ -245,6 +278,9 @@ export default function App() {
           isDark={isDark}
           onToggleTheme={toggleTheme}
           onLogout={() => void handleClientLogout()}
+          onSyncFromSheet={() => void handleClientSyncFromSheet()}
+          syncingFromSheet={syncingClientSheet}
+          syncNotice={clientSyncNotice}
         />
       </Suspense>
     );

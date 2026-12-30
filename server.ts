@@ -267,6 +267,7 @@ function buildClientPayload(db: VideoDeliveryDatabase, clientId: string) {
       logoUrl: client.logoUrl,
       lastUpdatedAt: client.lastUpdatedAt,
       contactMessage: client.contactMessage,
+      sheetConnected: Boolean(client.syncConfig?.googleSheetUrl),
     },
     summary: {
       totalVideos: publicVideos.length,
@@ -600,6 +601,32 @@ export function createApp(dbPath?: string) {
     await maybeAutoSyncIfDue();
     const payload = buildClientPayload(db, client.id);
     res.json(payload);
+  });
+
+  app.post('/api/client/:slug/sync', requireClientOrAdmin, async (req, res) => {
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    const client = db.getClientBySlug(slug);
+    if (!client) {
+      res.status(404).json({ error: 'Dashboard not found.' });
+      return;
+    }
+    if (!client.syncConfig?.googleSheetUrl) {
+      res.status(400).json({ error: 'No Google Sheet is connected to this dashboard yet.' });
+      return;
+    }
+    try {
+      const syncResult = await runClientSheetSync(db, { trigger: 'manual' });
+      const payload = buildClientPayload(db, client.id);
+      res.json({ ...payload, syncResult });
+    } catch (err) {
+      if (err instanceof SheetSyncHttpError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: err instanceof Error ? err.message : 'Failed to synchronize Google Sheet.',
+      });
+    }
   });
 
   // ---------- Protected Admin API Routes ----------

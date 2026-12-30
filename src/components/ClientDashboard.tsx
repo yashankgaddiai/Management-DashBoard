@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   List,
   LogOut,
+  RefreshCw,
   Search,
   Clock,
   MessageSquare,
@@ -30,6 +31,7 @@ export interface ClientDashboardPayload {
     logoUrl: string | null;
     lastUpdatedAt: string;
     contactMessage: string;
+    sheetConnected?: boolean;
   };
   summary: {
     totalVideos: number;
@@ -47,6 +49,9 @@ interface ClientDashboardProps {
   isDark?: boolean;
   onToggleTheme?: () => void;
   onLogout?: () => void;
+  onSyncFromSheet?: () => void;
+  syncingFromSheet?: boolean;
+  syncNotice?: { kind: 'ok' | 'error'; text: string } | null;
   previewMode?: boolean;
 }
 
@@ -57,6 +62,9 @@ export function ClientDashboard({
   isDark = false,
   onToggleTheme,
   onLogout,
+  onSyncFromSheet,
+  syncingFromSheet = false,
+  syncNotice = null,
   previewMode = false,
 }: ClientDashboardProps) {
   const [search, setSearch] = useState('');
@@ -187,8 +195,34 @@ export function ClientDashboard({
               {data.client.name} Video Deliveries
             </h1>
           </div>
-          <div className="text-xs text-[#5C6470] dark:text-[#9CA3AF] font-mono tabular-nums">
-            Last updated {formatDateTime(data.client.lastUpdatedAt)}
+          <div className="flex flex-col sm:items-end gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="text-xs text-[#5C6470] dark:text-[#9CA3AF] font-mono tabular-nums">
+                Last updated {formatDateTime(data.client.lastUpdatedAt)}
+              </div>
+              {!previewMode && data.client.sheetConnected && onSyncFromSheet && (
+                <button
+                  type="button"
+                  onClick={onSyncFromSheet}
+                  disabled={syncingFromSheet}
+                  className="h-9 px-3.5 rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${syncingFromSheet ? 'animate-spin' : ''}`} />
+                  <span>{syncingFromSheet ? 'Updating…' : 'Update from Sheet'}</span>
+                </button>
+              )}
+            </div>
+            {syncNotice && (
+              <p
+                className={`text-xs ${
+                  syncNotice.kind === 'error'
+                    ? 'text-[#DC2626] dark:text-[#F87171]'
+                    : 'text-[#15803D] dark:text-[#4ADE80]'
+                }`}
+              >
+                {syncNotice.text}
+              </p>
+            )}
           </div>
         </div>
 
