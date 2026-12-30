@@ -42,7 +42,13 @@ import {
   verifyMutationOrigin,
   verifyPassword,
 } from './server/auth.ts';
-import { sanitizeClientRecord, VideoDeliveryDatabase } from './server/db.ts';
+import {
+  createDefaultSyncConfig,
+  sanitizeClientRecord,
+  sanitizeSyncConfig,
+  VideoDeliveryDatabase,
+} from './server/db.ts';
+import { runClientSheetSync, SheetSyncHttpError } from './server/sheetSync.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -568,20 +574,38 @@ export function createApp(dbPath?: string) {
 
   // ---------- Protected Client Dashboard Data Route ----------
 
-  app.get('/api/client/:slug/dashboard', requireClientOrAdmin, (req, res) => {
+  async function maybeAutoSyncIfDue(): Promise<void> {
+    const client = db.getPrimaryClient();
+    const cfg = client.syncConfig;
+    if (!cfg?.autoSyncEnabled || !cfg.googleSheetUrl) return;
+    const intervalMs = Math.max(1, cfg.intervalMinutes || 5) * 60_000;
+    const lastCheckedMs = cfg.lastCheckedAt ? Date.parse(cfg.lastCheckedAt) : 0;
+    if (Number.isFinite(lastCheckedMs) && Date.now() - lastCheckedMs < intervalMs) {
+      return;
+    }
+    try {
+      await runClientSheetSync(db, { trigger: 'auto' });
+    } catch {
+      // Errors are persisted on syncConfig.lastStatus/lastMessage; never fail dashboard reads
+    }
+  }
+
+  app.get('/api/client/:slug/dashboard', requireClientOrAdmin, async (req, res) => {
     const slug = String(req.params.slug || '').trim().toLowerCase();
     const client = db.getClientBySlug(slug);
     if (!client) {
       res.status(404).json({ error: 'Dashboard not found.' });
       return;
     }
+    await maybeAutoSyncIfDue();
     const payload = buildClientPayload(db, client.id);
     res.json(payload);
   });
 
   // ---------- Protected Admin API Routes ----------
 
-  app.get('/api/admin/overview', requireAdmin, (_req, res) => {
+  app.get('/api/admin/overview', requireAdmin, async (_req, res) => {
+    await maybeAutoSyncIfDue();
     const client = db.getPrimaryClient();
     const videos = db.getClientVideos(client.id);
     const imports = db
@@ -1136,6 +1160,100 @@ export function createApp(dbPath?: string) {
   app.get('/api/admin/client-preview', requireAdmin, (_req, res) => {
     const client = db.getPrimaryClient();
     res.json(buildClientPayload(db, client.id));
+  });
+
+  // ---------- Google Sheets Sync Routes ----------
+
+  app.get('/api/admin/sync', requireAdmin, (_req, res) => {
+    const client = db.getPrimaryClient();
+    res.json({ syncConfig: sanitizeSyncConfig(client.syncConfig) });
+  });
+
+  app.put('/api/admin/sync', requireAdmin, (req, res) => {
+    const schema = z.object({
+      googleSheetUrl: z.string().max(2000).nullable().optional(),
+      sheetName: z.string().max(120).optional(),
+      autoSyncEnabled: z.boolean().optional(),
+      intervalMinutes: z.number().int().min(1).max(1440).optional(),
+      mode: z.enum(['merge', 'replace']).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid sync configuration.' });
+      return;
+    }
+
+    const client = db.getPrimaryClient();
+    const cfg = client.syncConfig ?? createDefaultSyncConfig();
+    const nextUrlRaw = parsed.data.googleSheetUrl;
+
+    if (nextUrlRaw !== undefined) {
+      const trimmed = (nextUrlRaw ?? '').trim();
+      if (!trimmed) {
+        cfg.googleSheetUrl = null;
+        cfg.lastContentHash = null;
+      } else {
+        const sheetInfo = parseGoogleSheetsUrl(trimmed);
+        if (!sheetInfo) {
+          res.status(400).json({
+            error: 'Only valid Google Sheets URLs (https://docs.google.com/spreadsheets/d/...) are permitted.',
+          });
+          return;
+        }
+        if (cfg.googleSheetUrl !== trimmed) {
+          cfg.lastContentHash = null;
+        }
+        cfg.googleSheetUrl = trimmed;
+      }
+    }
+
+    if (parsed.data.sheetName !== undefined) {
+      const nextSheet = parsed.data.sheetName.trim() || 'Task ';
+      if (cfg.sheetName !== nextSheet) {
+        cfg.lastContentHash = null;
+      }
+      cfg.sheetName = nextSheet;
+    }
+    if (parsed.data.autoSyncEnabled !== undefined) {
+      cfg.autoSyncEnabled = Boolean(cfg.googleSheetUrl) && parsed.data.autoSyncEnabled;
+    }
+    if (parsed.data.intervalMinutes !== undefined) {
+      cfg.intervalMinutes = parsed.data.intervalMinutes;
+    }
+    if (parsed.data.mode !== undefined) {
+      cfg.mode = parsed.data.mode;
+    }
+
+    client.syncConfig = cfg;
+    client.updatedAt = new Date().toISOString();
+    db.save();
+
+    res.json({ syncConfig: sanitizeSyncConfig(cfg) });
+  });
+
+  app.post('/api/admin/sync/run', requireAdmin, async (req, res) => {
+    const schema = z.object({
+      force: z.boolean().optional(),
+    });
+    const parsed = schema.safeParse(req.body ?? {});
+    const force = parsed.success ? Boolean(parsed.data.force) : false;
+
+    try {
+      const result = await runClientSheetSync(db, { trigger: 'manual', force });
+      const client = db.getPrimaryClient();
+      res.json({
+        syncConfig: sanitizeSyncConfig(client.syncConfig),
+        result,
+      });
+    } catch (err) {
+      if (err instanceof SheetSyncHttpError) {
+        res.status(err.status).json({ error: err.message });
+        return;
+      }
+      res.status(502).json({
+        error: err instanceof Error ? err.message : 'Failed to synchronize Google Sheet.',
+      });
+    }
   });
 
   app.get('/api/health', (_req, res) => {
