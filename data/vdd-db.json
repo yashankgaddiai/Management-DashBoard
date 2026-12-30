@@ -1,0 +1,790 @@
+{
+  "version": 1,
+  "admin": {
+    "email": null,
+    "passwordHash": null,
+    "claimedAt": null
+  },
+  "clients": [
+    {
+      "id": "client-kixoff-001",
+      "name": "KixOff",
+      "studioName": "S Labs Studio",
+      "slug": "kixoff",
+      "logoUrl": null,
+      "contactMessage": "Contact the production team at S Labs Studio for access credentials.",
+      "passwordHash": "$2b$12$mwquUXwlUlZQ6Qvoqvro3.HUnHuXEgmtJOXCS/nJm3cAxisYjBQyC",
+      "lastUpdatedAt": "2026-12-30T08:15:48.004Z",
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    }
+  ],
+  "videos": [
+    {
+      "id": "vid-seed-001",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "1",
+      "videoName": "KixxOff RollOn",
+      "videoUrl": "https://f.io/lXnPOGlF",
+      "status": "Completed",
+      "totalChanges": 8,
+      "clientSuggestions": "1st Change : From A 8 Year Boy To A 4 Year Girl : Total Video Is Changed",
+      "section": "November Completed Videos",
+      "deliveryDate": "2025-11-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 2,
+        "raw": {
+          "S NO": "1",
+          "Video Name": "KixxOff RollOn",
+          "Link": "https://f.io/lXnPOGlF",
+          "Progress": "Completed",
+          "Total Changes Made": "8",
+          "Client Suggestions- CR-Change Request": "1st Change : From A 8 Year Boy To A 4 Year Girl : Total Video Is Changed"
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-002",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "2",
+      "videoName": "Cat Shampoo Wash & Whiskers NOV 13",
+      "videoUrl": "https://f.io/gR4KQQxG",
+      "status": "Completed",
+      "totalChanges": 11,
+      "clientSuggestions": "1st Change: Revise the Cat Shampoo mock-up to All-in-One Shampoo.",
+      "section": "November Completed Videos",
+      "deliveryDate": "2025-11-13",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 3,
+        "raw": {
+          "S NO": "2",
+          "Video Name": "Cat Shampoo Wash & Whiskers NOV 13",
+          "Link": "https://f.io/gR4KQQxG",
+          "Progress": "Completed",
+          "Total Changes Made": "11",
+          "Client Suggestions- CR-Change Request": "1st Change: Revise the Cat Shampoo mock-up to All-in-One Shampoo."
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-003",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "3",
+      "videoName": "Home Grooming Nov 09",
+      "videoUrl": "https://f.io/nVXCs9pX",
+      "status": "Completed",
+      "totalChanges": 4,
+      "clientSuggestions": "1st Change: Separate the introductions of Dry Bath Foaming Shampoo and Dry Bath Spray to clearly distinguish between the two products.",
+      "section": "November Completed Videos",
+      "deliveryDate": "2025-11-09",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 4,
+        "raw": {
+          "S NO": "3",
+          "Video Name": "Home Grooming Nov 09",
+          "Link": "https://f.io/nVXCs9pX",
+          "Progress": "Completed",
+          "Total Changes Made": "4",
+          "Client Suggestions- CR-Change Request": "1st Change: Separate the introductions of Dry Bath Foaming Shampoo and Dry Bath Spray to clearly distinguish between the two products."
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-004",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "4",
+      "videoName": "Dog Shampoo Nov 09",
+      "videoUrl": "https://f.io/pUBSOfFo",
+      "status": "Completed",
+      "totalChanges": 10,
+      "clientSuggestions": null,
+      "section": "November Completed Videos",
+      "deliveryDate": "2025-11-09",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 5,
+        "raw": {
+          "S NO": "4",
+          "Video Name": "Dog Shampoo Nov 09",
+          "Link": "https://f.io/pUBSOfFo",
+          "Progress": "Completed",
+          "Total Changes Made": "10",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-005",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "5",
+      "videoName": "Hygiene Wash and Whiskers",
+      "videoUrl": "https://f.io/XQek1Y52",
+      "status": "Completed",
+      "totalChanges": 1,
+      "clientSuggestions": null,
+      "section": "November Completed Videos",
+      "deliveryDate": "2025-11-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 6,
+        "raw": {
+          "S NO": "5",
+          "Video Name": "Hygiene Wash and Whiskers",
+          "Link": "https://f.io/XQek1Y52",
+          "Progress": "Completed",
+          "Total Changes Made": "1",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-006",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "6",
+      "videoName": "Kixoff Repel",
+      "videoUrl": "https://f.io/TzILFTsO",
+      "status": "Completed",
+      "totalChanges": 3,
+      "clientSuggestions": null,
+      "section": "November Completed Videos",
+      "deliveryDate": "2025-11-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 7,
+        "raw": {
+          "S NO": "6",
+          "Video Name": "Kixoff Repel",
+          "Link": "https://f.io/TzILFTsO",
+          "Progress": "Completed",
+          "Total Changes Made": "3",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-007",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "7",
+      "videoName": "Kixoff HouseHold Cleaning Spray",
+      "videoUrl": "https://next.frame.io/share/fabb6408-1d4a-4dca-8898-82c8026a3783/view/8c14e87e-d9de-431d-b961-cf2887d0db4d",
+      "status": "Completed",
+      "totalChanges": 3,
+      "clientSuggestions": null,
+      "section": "November Completed Videos",
+      "deliveryDate": "2025-11-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 8,
+        "raw": {
+          "S NO": "7",
+          "Video Name": "Kixoff HouseHold Cleaning Spray",
+          "Link": "https://next.frame.io/share/fabb6408-1d4a-4dca-8898-82c8026a3783/view/8c14e87e-d9de-431d-b961-cf2887d0db4d",
+          "Progress": "Completed",
+          "Total Changes Made": "3",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-008",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "8",
+      "videoName": "Kixoff Mosquito Range",
+      "videoUrl": "https://f.io/jkOMuxlI",
+      "status": "Completed",
+      "totalChanges": 0,
+      "clientSuggestions": "No Changes",
+      "section": "November Completed Videos",
+      "deliveryDate": "2025-11-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 9,
+        "raw": {
+          "S NO": "8",
+          "Video Name": "Kixoff Mosquito Range",
+          "Link": "https://f.io/jkOMuxlI",
+          "Progress": "Completed",
+          "Total Changes Made": "0",
+          "Client Suggestions- CR-Change Request": "No Changes"
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-009",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "10",
+      "videoName": "Corporate Video",
+      "videoUrl": "https://f.io/jVYq8rgw",
+      "status": "Completed",
+      "totalChanges": 25,
+      "clientSuggestions": null,
+      "section": "November Completed Videos",
+      "deliveryDate": "2025-11-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 10,
+        "raw": {
+          "S NO": "10",
+          "Video Name": "Corporate Video",
+          "Link": "https://f.io/jVYq8rgw",
+          "Progress": "Completed",
+          "Total Changes Made": "25",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-010",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "1",
+      "videoName": "KixxOff RollOn Nov 27",
+      "videoUrl": "https://f.io/JlRRUTmS",
+      "status": "Completed",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "Disclaimer Updated",
+      "deliveryDate": "2025-11-27",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 16,
+        "raw": {
+          "S NO": "1",
+          "Video Name": "KixxOff RollOn Nov 27",
+          "Link": "https://f.io/JlRRUTmS",
+          "Progress": "Completed",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-011",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "2",
+      "videoName": "Cat Shampoo Wash & Whiskers NOV 27",
+      "videoUrl": "https://f.io/R1KzGOK3",
+      "status": "Completed",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "Disclaimer Updated",
+      "deliveryDate": "2025-11-27",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 17,
+        "raw": {
+          "S NO": "2",
+          "Video Name": "Cat Shampoo Wash & Whiskers NOV 27",
+          "Link": "https://f.io/R1KzGOK3",
+          "Progress": "Completed",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-012",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "3",
+      "videoName": "Home Grooming Nov 27",
+      "videoUrl": "https://f.io/6R2ojR7c",
+      "status": "Completed",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "Disclaimer Updated",
+      "deliveryDate": "2025-11-27",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 18,
+        "raw": {
+          "S NO": "3",
+          "Video Name": "Home Grooming Nov 27",
+          "Link": "https://f.io/6R2ojR7c",
+          "Progress": "Completed",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-013",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "4",
+      "videoName": "Dog Shampoo Nov 27",
+      "videoUrl": "https://f.io/Hhc5csLn",
+      "status": "Completed",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "Disclaimer Updated",
+      "deliveryDate": "2025-11-27",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 19,
+        "raw": {
+          "S NO": "4",
+          "Video Name": "Dog Shampoo Nov 27",
+          "Link": "https://f.io/Hhc5csLn",
+          "Progress": "Completed",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-014",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "5",
+      "videoName": "Hygiene Wash and Whiskers Nov 27",
+      "videoUrl": "https://f.io/ZLBz7Rvm",
+      "status": "Completed",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "Disclaimer Updated",
+      "deliveryDate": "2025-11-27",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 20,
+        "raw": {
+          "S NO": "5",
+          "Video Name": "Hygiene Wash and Whiskers Nov 27",
+          "Link": "https://f.io/ZLBz7Rvm",
+          "Progress": "Completed",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-015",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "6",
+      "videoName": "Kixoff Repel Nov 27",
+      "videoUrl": "https://f.io/PX710d4e",
+      "status": "Completed",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "Disclaimer Updated",
+      "deliveryDate": "2025-11-27",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 21,
+        "raw": {
+          "S NO": "6",
+          "Video Name": "Kixoff Repel Nov 27",
+          "Link": "https://f.io/PX710d4e",
+          "Progress": "Completed",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-016",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "7",
+      "videoName": "Kixoff HouseHold Cleaning Spray Nov 27",
+      "videoUrl": "https://f.io/IdLCdzEc",
+      "status": "Completed",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "Disclaimer Updated",
+      "deliveryDate": "2025-11-27",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 22,
+        "raw": {
+          "S NO": "7",
+          "Video Name": "Kixoff HouseHold Cleaning Spray Nov 27",
+          "Link": "https://f.io/IdLCdzEc",
+          "Progress": "Completed",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-017",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "8",
+      "videoName": "Kixoff Mosquito Range Nov 27",
+      "videoUrl": "https://f.io/CUmJlySx",
+      "status": "Completed",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "Disclaimer Updated",
+      "deliveryDate": "2025-11-27",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 23,
+        "raw": {
+          "S NO": "8",
+          "Video Name": "Kixoff Mosquito Range Nov 27",
+          "Link": "https://f.io/CUmJlySx",
+          "Progress": "Completed",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-018",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "1",
+      "videoName": "Kixoff KX-101 Magic Eraser Video 1 (Little Artists)",
+      "videoUrl": "https://f.io/pXYxSI3p",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2025-12-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 27,
+        "raw": {
+          "S NO": "1",
+          "Video Name": "Kixoff KX-101 Magic Eraser Video 1 (Little Artists)",
+          "Link": "https://f.io/pXYxSI3p",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-019",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "2",
+      "videoName": "Kixoff KX-102 Magic Eraser Video 2 (Shoes That Need a Makeover)",
+      "videoUrl": "https://f.io/DfeHKadx",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2025-12-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 28,
+        "raw": {
+          "S NO": "2",
+          "Video Name": "Kixoff KX-102 Magic Eraser Video 2 (Shoes That Need a Makeover)",
+          "Link": "https://f.io/DfeHKadx",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-020",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "3",
+      "videoName": "Kixoff KX-103 Magic Eraser Video 3 (All Use Cases)",
+      "videoUrl": "https://f.io/J_MdM9ab",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2025-12-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 29,
+        "raw": {
+          "S NO": "3",
+          "Video Name": "Kixoff KX-103 Magic Eraser Video 3 (All Use Cases)",
+          "Link": "https://f.io/J_MdM9ab",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-021",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "4",
+      "videoName": "Kixoff KX-104 Laundry Detergent Sheet 1",
+      "videoUrl": "https://f.io/qmcb5Obr",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2025-12-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 30,
+        "raw": {
+          "S NO": "4",
+          "Video Name": "Kixoff KX-104 Laundry Detergent Sheet 1",
+          "Link": "https://f.io/qmcb5Obr",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-022",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "5",
+      "videoName": "Kixoff KX-105 Floor Cleaner 1",
+      "videoUrl": "https://f.io/zgePjAQs",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2025-12-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 31,
+        "raw": {
+          "S NO": "5",
+          "Video Name": "Kixoff KX-105 Floor Cleaner 1",
+          "Link": "https://f.io/zgePjAQs",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-023",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "6",
+      "videoName": "Kixoff KX-106 Floor Cleaner 2",
+      "videoUrl": "https://f.io/8qIkLBfp",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2025-12-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 32,
+        "raw": {
+          "S NO": "6",
+          "Video Name": "Kixoff KX-106 Floor Cleaner 2",
+          "Link": "https://f.io/8qIkLBfp",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-024",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "7",
+      "videoName": "Kennel Wash BlueBerry W&W",
+      "videoUrl": "https://f.io/4P_NaBCf",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2025-12-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 33,
+        "raw": {
+          "S NO": "7",
+          "Video Name": "Kennel Wash BlueBerry W&W",
+          "Link": "https://f.io/4P_NaBCf",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-025",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "8",
+      "videoName": "The Sticky Floors",
+      "videoUrl": null,
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2025-12-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 34,
+        "raw": {
+          "S NO": "8",
+          "Video Name": "The Sticky Floors",
+          "Link": "",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-026",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "9",
+      "videoName": "Kitchen Cleaner (The Post Tadka Kitchen Challenge)",
+      "videoUrl": "https://f.io/G_83m7c0",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2025-12-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 35,
+        "raw": {
+          "S NO": "9",
+          "Video Name": "Kitchen Cleaner (The Post Tadka Kitchen Challenge)",
+          "Link": "https://f.io/G_83m7c0",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    },
+    {
+      "id": "vid-seed-027",
+      "clientId": "client-kixoff-001",
+      "serialNumber": "10",
+      "videoName": "KixOff Introduction Video",
+      "videoUrl": "https://f.io/PsDOuFsQ",
+      "status": "Delivered",
+      "totalChanges": null,
+      "clientSuggestions": null,
+      "section": "December Delivered Videos",
+      "deliveryDate": "2025-12-18",
+      "clientVisible": true,
+      "archived": false,
+      "sourceRow": {
+        "rowNumber": 36,
+        "raw": {
+          "S NO": "10",
+          "Video Name": "KixOff Introduction Video",
+          "Link": "https://f.io/PsDOuFsQ",
+          "Progress": "Delivered",
+          "Total Changes Made": "",
+          "Client Suggestions- CR-Change Request": ""
+        }
+      },
+      "createdAt": "2026-12-30T08:15:48.004Z",
+      "updatedAt": "2026-12-30T08:15:48.004Z"
+    }
+  ],
+  "imports": [
+    {
+      "id": "imp-seed-b6d25a51",
+      "clientId": "client-kixoff-001",
+      "sourceType": "seed",
+      "sourceName": "S_Labs_Video_Client_Progress.csv",
+      "sourceUrl": null,
+      "importedRows": 27,
+      "skippedRows": 8,
+      "duplicatesFound": 0,
+      "missingLinks": 1,
+      "errorSummary": [],
+      "mode": "seed",
+      "importedAt": "2026-12-30T08:15:48.004Z"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "fffe3e9b-ff2f-4756-bcb5-60ce43b9c512",
+      "tokenHash": "1f12b1b186a653f58f81216f5f6f6f282dfa97e07af69639e9a48ce6b575984c",
+      "role": "client",
+      "clientId": "client-kixoff-001",
+      "clientSlug": "kixoff",
+      "email": null,
+      "createdAt": "2026-12-30T08:22:09.982Z",
+      "expiresAt": "2027-01-06T08:22:09.982Z"
+    }
+  ],
+  "rateLimits": [
+    {
+      "key": "client:kixoff:127.0.0.1",
+      "attempts": [
+        1798620907297
+      ],
+      "lockedUntil": null
+    }
+  ]
+}

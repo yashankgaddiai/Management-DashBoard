@@ -1150,6 +1150,11 @@ async function startServer() {
     res.json({ ok: true });
   });
 
+  // Return JSON 404 for unknown API endpoints in both dev and production
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -1171,11 +1176,7 @@ async function startServer() {
     }
 
     app.use(express.static(staticRoot));
-    app.get('*', (req, res) => {
-      if (req.path.startsWith('/api/')) {
-        res.status(404).json({ error: 'API endpoint not found.' });
-        return;
-      }
+    app.get('*', (_req, res) => {
       res.sendFile(path.resolve(staticRoot, 'index.html'));
     });
   }
