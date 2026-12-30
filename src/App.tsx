@@ -30,6 +30,7 @@ function parseLocationRoute(pathname: string): ParsedRoute {
 export default function App() {
   const [route, setRoute] = useState<ParsedRoute>(() => parseLocationRoute(window.location.pathname));
   const [session, setSession] = useState<SessionState | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const [clientData, setClientData] = useState<ClientDashboardPayload | null>(null);
   const [loadingDashboard, setLoadingDashboard] = useState(false);
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -70,9 +71,19 @@ export default function App() {
   }, []);
 
   const refreshSession = useCallback(async () => {
-    const res = await apiFetch<SessionState>('/api/auth/session');
-    setSession(res);
-    return res;
+    try {
+      setSessionError(null);
+      const res = await apiFetch<SessionState>('/api/auth/session');
+      setSession(res);
+      return res;
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to reach the server. Please refresh or try again shortly.';
+      setSessionError(message);
+      return null;
+    }
   }, []);
 
   useEffect(() => {
@@ -120,14 +131,44 @@ export default function App() {
   const toggleTheme = useCallback(() => setIsDark((d) => !d), []);
 
   async function handleClientLogout() {
-    await apiFetch('/api/auth/client/logout', { method: 'POST' });
+    try {
+      await apiFetch('/api/auth/client/logout', { method: 'POST' });
+    } catch {
+      // Proceed to refresh session state even if network dropped
+    }
     setClientData(null);
     await refreshSession();
   }
 
   async function handleAdminLogout() {
-    await apiFetch('/api/auth/admin/logout', { method: 'POST' });
+    try {
+      await apiFetch('/api/auth/admin/logout', { method: 'POST' });
+    } catch {
+      // Proceed to refresh session state even if network dropped
+    }
     await refreshSession();
+  }
+
+  if (sessionError && !session) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 bg-[#F2F3F5] dark:bg-[#0B0D12]">
+        <div className="card-surface w-full max-w-md p-8 text-center space-y-4">
+          <h1 className="font-display text-2xl font-bold text-[#0B0D10] dark:text-white">
+            Unable to connect to server
+          </h1>
+          <p className="text-sm text-[#5C6470] dark:text-[#9CA3AF] leading-relaxed">
+            {sessionError} Make sure the application server is running and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => void refreshSession()}
+            className="h-11 px-6 rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white text-sm font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] transition-colors cursor-pointer"
+          >
+            Retry Connection
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (!session) {

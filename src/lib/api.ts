@@ -45,7 +45,9 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
     const message =
       typeof data.error === 'string' && data.error.trim()
         ? data.error
-        : `Request failed (${response.status}).`;
+        : response.status === 404
+          ? `Backend endpoint not found (${url}).`
+          : `Request failed (${response.status}).`;
     throw new ApiError(message, response.status, {
       retryAfterSec: typeof data.retryAfterSec === 'number' ? data.retryAfterSec : undefined,
       lockedUntil: typeof data.lockedUntil === 'string' ? data.lockedUntil : null,

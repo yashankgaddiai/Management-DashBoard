@@ -50,7 +50,7 @@ interface ClientDashboardProps {
   previewMode?: boolean;
 }
 
-type SortOption = 'newest' | 'oldest' | 'name' | 'changes';
+type SortOption = 'sheet' | 'newest' | 'oldest' | 'name' | 'changes';
 
 export function ClientDashboard({
   data,
@@ -62,7 +62,7 @@ export function ClientDashboard({
   const [search, setSearch] = useState('');
   const [sectionFilter, setSectionFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'Delivered' | 'Completed'>('all');
-  const [sortBy, setSortBy] = useState<SortOption>('newest');
+  const [sortBy, setSortBy] = useState<SortOption>('sheet');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -80,6 +80,14 @@ export function ClientDashboard({
 
     const sorted = [...list];
     sorted.sort((a, b) => {
+      if (sortBy === 'sheet') {
+        const serialA = Number.parseInt(a.serialNumber, 10);
+        const serialB = Number.parseInt(b.serialNumber, 10);
+        if (!Number.isNaN(serialA) && !Number.isNaN(serialB) && serialA !== serialB) {
+          return serialA - serialB;
+        }
+        return a.serialNumber.localeCompare(b.serialNumber);
+      }
       if (sortBy === 'name') return a.videoName.localeCompare(b.videoName);
       if (sortBy === 'changes') return (b.totalChanges ?? 0) - (a.totalChanges ?? 0);
       const dateA = a.deliveryDate ? Date.parse(a.deliveryDate) : 0;
@@ -93,6 +101,39 @@ export function ClientDashboard({
     });
     return sorted;
   }, [data.videos, search, sectionFilter, statusFilter, sortBy]);
+
+  const sectionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const v of data.videos) {
+      counts.set(v.section, (counts.get(v.section) ?? 0) + 1);
+    }
+    return counts;
+  }, [data.videos]);
+
+  // Segregate filtered videos strictly according to the spreadsheet section order
+  const groupedSections = useMemo(() => {
+    const buckets = new Map<string, PublicClientVideo[]>();
+    for (const sec of data.summary.sections) {
+      buckets.set(sec, []);
+    }
+    for (const video of filteredVideos) {
+      const list = buckets.get(video.section);
+      if (list) {
+        list.push(video);
+      } else {
+        buckets.set(video.section, [video]);
+      }
+    }
+    return Array.from(buckets.entries())
+      .filter(([, items]) => items.length > 0)
+      .map(([section, items]) => {
+        const delivered = items.filter((v) => v.status === 'Delivered').length;
+        const completed = items.filter((v) => v.status === 'Completed').length;
+        const pendingLinks = items.filter((v) => !isValidSafeUrl(v.videoUrl)).length;
+        const changes = items.reduce((acc, v) => acc + (v.totalChanges ?? 0), 0);
+        return { section, items, delivered, completed, pendingLinks, changes };
+      });
+  }, [data.summary.sections, filteredVideos]);
 
   async function handleCopyLink(video: PublicClientVideo) {
     if (!isValidSafeUrl(video.videoUrl)) return;
@@ -260,6 +301,7 @@ export function ClientDashboard({
               aria-label="Sort videos"
               className="h-10 px-3 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-[#F9FAFB] dark:bg-[#0E1117] text-sm text-[#0B0D10] dark:text-white cursor-pointer"
             >
+              <option value="sheet">Sort: Sheet Order</option>
               <option value="newest">Sort: Newest</option>
               <option value="oldest">Sort: Oldest</option>
               <option value="name">Sort: Name (A–Z)</option>
@@ -295,10 +337,44 @@ export function ClientDashboard({
           </div>
         </section>
 
+        {/* Spreadsheet Section Tabs */}
+        {data.summary.sections.length > 1 && (
+          <nav
+            aria-label="Spreadsheet sections"
+            className="flex flex-wrap items-center gap-2"
+          >
+            <button
+              type="button"
+              onClick={() => setSectionFilter('all')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                sectionFilter === 'all'
+                  ? 'bg-[#0F1115] dark:bg-[#2563EB] text-white'
+                  : 'bg-white dark:bg-[#13161D] border border-[#E5E7EB] dark:border-[#232833] text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#0B0D10] dark:hover:text-white'
+              }`}
+            >
+              All Sections ({data.videos.length})
+            </button>
+            {data.summary.sections.map((sec) => (
+              <button
+                key={sec}
+                type="button"
+                onClick={() => setSectionFilter(sec)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  sectionFilter === sec
+                    ? 'bg-[#0F1115] dark:bg-[#2563EB] text-white'
+                    : 'bg-white dark:bg-[#13161D] border border-[#E5E7EB] dark:border-[#232833] text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#0B0D10] dark:hover:text-white'
+                }`}
+              >
+                {sec} ({sectionCounts.get(sec) ?? 0})
+              </button>
+            ))}
+          </nav>
+        )}
+
         {/* Results Count */}
         <div className="flex items-center justify-between text-xs text-[#5C6470] dark:text-[#9CA3AF]">
           <span className="font-mono tabular-nums">
-            Showing {filteredVideos.length} of {data.videos.length} videos
+            Showing {filteredVideos.length} of {data.videos.length} videos across {groupedSections.length} section{groupedSections.length === 1 ? '' : 's'}
           </span>
         </div>
 
@@ -327,174 +403,208 @@ export function ClientDashboard({
             )}
           </div>
         ) : viewMode === 'grid' ? (
-          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filteredVideos.map((video) => {
-              const hasLink = isValidSafeUrl(video.videoUrl);
-              return (
-                <article
-                  key={video.id}
-                  className="card-surface overflow-hidden flex flex-col justify-between group transition-shadow hover:shadow-[0_6px_20px_rgba(11,13,16,0.06)]"
-                >
-                  <div>
-                    {/* Neutral Editorial Video Frame */}
-                    <div className="relative h-36 bg-[#F8F9FB] dark:bg-[#181C26] border-b border-[#ECEEF1] dark:border-[#232833] flex flex-col justify-between p-4 overflow-hidden">
-                      <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#9CA3AF]">
-                        <span>#{video.serialNumber}</span>
-                        <span>{getVideoHostLabel(video.videoUrl)}</span>
-                      </div>
-                      <div className="flex items-end justify-between">
-                        <div className="flex items-center gap-2 text-xs font-medium">
-                          <span className={`h-2 w-2 rounded-full ${getStatusDotColor(video.status)}`} />
-                          <span className={getStatusColorClass(video.status)}>{video.status}</span>
-                        </div>
-                        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white dark:bg-[#11141B] border border-[#E5E7EB] dark:border-[#262C3A] text-[#0B0D10] dark:text-white">
-                          <Film className="h-4 w-4" />
-                        </span>
-                      </div>
-                    </div>
+          <div className="space-y-10">
+            {groupedSections.map((group) => (
+              <section key={group.section} aria-label={group.section} className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-3 border-b border-[#E5E7EB] dark:border-[#232833]">
+                  <h2 className="font-display text-xl font-bold tracking-tight text-[#0B0D10] dark:text-white">
+                    {group.section}
+                  </h2>
+                  <p className="text-xs text-[#5C6470] dark:text-[#9CA3AF] font-mono tabular-nums">
+                    {group.items.length} video{group.items.length === 1 ? '' : 's'}
+                    {group.delivered > 0 ? ` · ${group.delivered} delivered` : ''}
+                    {group.completed > 0 ? ` · ${group.completed} completed` : ''}
+                    {group.changes > 0 ? ` · ${group.changes} changes` : ''}
+                    {group.pendingLinks > 0 ? ` · ${group.pendingLinks} link pending` : ''}
+                  </p>
+                </div>
 
-                    <div className="p-5">
-                      <p className="text-xs text-[#5C6470] dark:text-[#9CA3AF] truncate">
-                        {video.section}
-                        {video.deliveryDate ? ` · ${formatShortDate(video.deliveryDate)}` : ''}
-                      </p>
-                      <h2 className="font-display text-lg font-semibold text-[#0B0D10] dark:text-white mt-1.5 leading-snug">
-                        {video.videoName}
-                      </h2>
-
-                      <div className="mt-3 flex items-center gap-3 text-xs font-mono tabular-nums text-[#5C6470] dark:text-[#9CA3AF]">
-                        <span>
-                          {video.totalChanges !== null
-                            ? `${video.totalChanges} change${video.totalChanges === 1 ? '' : 's'}`
-                            : 'Changes: —'}
-                        </span>
-                      </div>
-
-                      {video.clientSuggestions && (
-                        <div className="mt-3 pt-3 border-t border-[#ECEEF1] dark:border-[#232833] flex items-start gap-2 text-xs text-[#4B5563] dark:text-[#CBD5E1] leading-relaxed">
-                          <MessageSquare className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#9CA3AF]" />
-                          <p className="line-clamp-3">{video.clientSuggestions}</p>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="px-5 pb-5 pt-2 flex items-center gap-2">
-                    {hasLink ? (
-                      <>
-                        <a
-                          href={video.videoUrl!}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-1 h-10 px-4 rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
-                        >
-                          <span>View Final Video</span>
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => handleCopyLink(video)}
-                          aria-label={`Copy link for ${video.videoName}`}
-                          title="Copy delivery link"
-                          className="h-10 w-10 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-white dark:bg-[#171B24] text-[#4B5563] dark:text-[#D1D5DB] hover:bg-[#F3F4F6] dark:hover:bg-[#222734] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                        >
-                          {copiedId === video.id ? (
-                            <Check className="h-4 w-4 text-[#16A34A]" />
-                          ) : (
-                            <Copy className="h-4 w-4" />
-                          )}
-                        </button>
-                      </>
-                    ) : (
-                      <div className="flex-1 h-10 px-4 rounded-xl bg-[#F3F4F6] dark:bg-[#1A1F29] text-[#5C6470] dark:text-[#9CA3AF] text-xs font-medium inline-flex items-center justify-center gap-2">
-                        <Clock className="h-3.5 w-3.5" />
-                        <span>Final link pending</span>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
-          </section>
-        ) : (
-          <section className="card-surface overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#ECEEF1] dark:border-[#232833] text-xs font-medium text-[#5C6470] dark:text-[#9CA3AF] bg-[#F9FAFB] dark:bg-[#171B24]">
-                    <th className="py-3 px-4 w-16">#</th>
-                    <th className="py-3 px-4">Video Name</th>
-                    <th className="py-3 px-4">Section</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4 text-right">Changes</th>
-                    <th className="py-3 px-4">Notes</th>
-                    <th className="py-3 px-4 text-right">Final Link</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#ECEEF1] dark:divide-[#232833] text-sm">
-                  {filteredVideos.map((video) => {
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {group.items.map((video) => {
                     const hasLink = isValidSafeUrl(video.videoUrl);
                     return (
-                      <tr
+                      <article
                         key={video.id}
-                        className="hover:bg-[#F9FAFB] dark:hover:bg-[#171B24]/60 transition-colors"
+                        className="card-surface overflow-hidden flex flex-col justify-between group transition-shadow hover:shadow-[0_6px_20px_rgba(11,13,16,0.06)]"
                       >
-                        <td className="py-3.5 px-4 font-mono text-xs tabular-nums text-[#6B7280] dark:text-[#9CA3AF]">
-                          {video.serialNumber}
-                        </td>
-                        <td className="py-3.5 px-4 font-medium text-[#0B0D10] dark:text-white min-w-[220px]">
-                          {video.videoName}
-                        </td>
-                        <td className="py-3.5 px-4 text-xs text-[#5C6470] dark:text-[#9CA3AF] whitespace-nowrap">
-                          {video.section}
-                        </td>
-                        <td className={`py-3.5 px-4 text-xs font-semibold whitespace-nowrap ${getStatusColorClass(video.status)}`}>
-                          {video.status}
-                        </td>
-                        <td className="py-3.5 px-4 font-mono text-xs tabular-nums text-right text-[#0B0D10] dark:text-white">
-                          {video.totalChanges ?? '—'}
-                        </td>
-                        <td className="py-3.5 px-4 text-xs text-[#5C6470] dark:text-[#9CA3AF] max-w-[240px] truncate" title={video.clientSuggestions ?? ''}>
-                          {video.clientSuggestions ?? '—'}
-                        </td>
-                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div>
+                          {/* Neutral Editorial Video Frame */}
+                          <div className="relative h-36 bg-[#F8F9FB] dark:bg-[#181C26] border-b border-[#ECEEF1] dark:border-[#232833] flex flex-col justify-between p-4 overflow-hidden">
+                            <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#6B7280] dark:text-[#9CA3AF]">
+                              <span>#{video.serialNumber}</span>
+                              <span>{getVideoHostLabel(video.videoUrl)}</span>
+                            </div>
+                            <div className="flex items-end justify-between">
+                              <div className="flex items-center gap-2 text-xs font-medium">
+                                <span className={`h-2 w-2 rounded-full ${getStatusDotColor(video.status)}`} />
+                                <span className={getStatusColorClass(video.status)}>{video.status}</span>
+                              </div>
+                              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white dark:bg-[#11141B] border border-[#E5E7EB] dark:border-[#262C3A] text-[#0B0D10] dark:text-white">
+                                <Film className="h-4 w-4" />
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="p-5">
+                            {video.deliveryDate && (
+                              <p className="text-xs text-[#5C6470] dark:text-[#9CA3AF] truncate">
+                                {formatShortDate(video.deliveryDate)}
+                              </p>
+                            )}
+                            <h3 className="font-display text-lg font-semibold text-[#0B0D10] dark:text-white mt-1 leading-snug">
+                              {video.videoName}
+                            </h3>
+
+                            <div className="mt-3 flex items-center gap-3 text-xs font-mono tabular-nums text-[#5C6470] dark:text-[#9CA3AF]">
+                              <span>
+                                {video.totalChanges !== null
+                                  ? `${video.totalChanges} change${video.totalChanges === 1 ? '' : 's'}`
+                                  : 'Changes: —'}
+                              </span>
+                            </div>
+
+                            {video.clientSuggestions && (
+                              <div className="mt-3 pt-3 border-t border-[#ECEEF1] dark:border-[#232833] flex items-start gap-2 text-xs text-[#4B5563] dark:text-[#CBD5E1] leading-relaxed">
+                                <MessageSquare className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#9CA3AF]" />
+                                <p className="line-clamp-3">{video.clientSuggestions}</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="px-5 pb-5 pt-2 flex items-center gap-2">
                           {hasLink ? (
-                            <div className="inline-flex items-center gap-1.5">
+                            <>
                               <a
                                 href={video.videoUrl!}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F1115] dark:bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] transition-colors"
+                                className="flex-1 h-10 px-4 rounded-xl bg-[#0F1115] dark:bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap"
                               >
-                                <span>View</span>
-                                <ExternalLink className="h-3 w-3" />
+                                <span>View Final Video</span>
+                                <ExternalLink className="h-3.5 w-3.5" />
                               </a>
                               <button
                                 type="button"
                                 onClick={() => handleCopyLink(video)}
                                 aria-label={`Copy link for ${video.videoName}`}
-                                className="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-[#E5E7EB] dark:border-[#262C3A] text-[#5C6470] hover:text-[#0B0D10] dark:hover:text-white cursor-pointer"
+                                title="Copy delivery link"
+                                className="h-10 w-10 rounded-xl border border-[#E5E7EB] dark:border-[#262C3A] bg-white dark:bg-[#171B24] text-[#4B5563] dark:text-[#D1D5DB] hover:bg-[#F3F4F6] dark:hover:bg-[#222734] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
                               >
                                 {copiedId === video.id ? (
-                                  <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+                                  <Check className="h-4 w-4 text-[#16A34A]" />
                                 ) : (
-                                  <Copy className="h-3.5 w-3.5" />
+                                  <Copy className="h-4 w-4" />
                                 )}
                               </button>
-                            </div>
+                            </>
                           ) : (
-                            <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">
-                              Final link pending
-                            </span>
+                            <div className="flex-1 h-10 px-4 rounded-xl bg-[#F3F4F6] dark:bg-[#1A1F29] text-[#5C6470] dark:text-[#9CA3AF] text-xs font-medium inline-flex items-center justify-center gap-2">
+                              <Clock className="h-3.5 w-3.5" />
+                              <span>Final link pending</span>
+                            </div>
                           )}
-                        </td>
-                      </tr>
+                        </div>
+                      </article>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-8">
+            {groupedSections.map((group) => (
+              <section key={group.section} aria-label={group.section} className="space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-2 border-b border-[#E5E7EB] dark:border-[#232833]">
+                  <h2 className="font-display text-lg font-bold tracking-tight text-[#0B0D10] dark:text-white">
+                    {group.section}
+                  </h2>
+                  <p className="text-xs text-[#5C6470] dark:text-[#9CA3AF] font-mono tabular-nums">
+                    {group.items.length} video{group.items.length === 1 ? '' : 's'}
+                    {group.delivered > 0 ? ` · ${group.delivered} delivered` : ''}
+                    {group.completed > 0 ? ` · ${group.completed} completed` : ''}
+                    {group.pendingLinks > 0 ? ` · ${group.pendingLinks} link pending` : ''}
+                  </p>
+                </div>
+
+                <div className="card-surface overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#ECEEF1] dark:border-[#232833] text-xs font-medium text-[#5C6470] dark:text-[#9CA3AF] bg-[#F9FAFB] dark:bg-[#171B24]">
+                          <th className="py-3 px-4 w-16">#</th>
+                          <th className="py-3 px-4">Video Name</th>
+                          <th className="py-3 px-4">Status</th>
+                          <th className="py-3 px-4 text-right">Changes</th>
+                          <th className="py-3 px-4">Notes</th>
+                          <th className="py-3 px-4 text-right">Final Link</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#ECEEF1] dark:divide-[#232833] text-sm">
+                        {group.items.map((video) => {
+                          const hasLink = isValidSafeUrl(video.videoUrl);
+                          return (
+                            <tr
+                              key={video.id}
+                              className="hover:bg-[#F9FAFB] dark:hover:bg-[#171B24]/60 transition-colors"
+                            >
+                              <td className="py-3.5 px-4 font-mono text-xs tabular-nums text-[#6B7280] dark:text-[#9CA3AF]">
+                                {video.serialNumber}
+                              </td>
+                              <td className="py-3.5 px-4 font-medium text-[#0B0D10] dark:text-white min-w-[220px]">
+                                {video.videoName}
+                              </td>
+                              <td className={`py-3.5 px-4 text-xs font-semibold whitespace-nowrap ${getStatusColorClass(video.status)}`}>
+                                {video.status}
+                              </td>
+                              <td className="py-3.5 px-4 font-mono text-xs tabular-nums text-right text-[#0B0D10] dark:text-white">
+                                {video.totalChanges ?? '—'}
+                              </td>
+                              <td className="py-3.5 px-4 text-xs text-[#5C6470] dark:text-[#9CA3AF] max-w-[260px] truncate" title={video.clientSuggestions ?? ''}>
+                                {video.clientSuggestions ?? '—'}
+                              </td>
+                              <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                {hasLink ? (
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <a
+                                      href={video.videoUrl!}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0F1115] dark:bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#232833] dark:hover:bg-[#1D4ED8] transition-colors"
+                                    >
+                                      <span>View</span>
+                                      <ExternalLink className="h-3 w-3" />
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleCopyLink(video)}
+                                      aria-label={`Copy link for ${video.videoName}`}
+                                      className="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-[#E5E7EB] dark:border-[#262C3A] text-[#5C6470] hover:text-[#0B0D10] dark:hover:text-white cursor-pointer"
+                                    >
+                                      {copiedId === video.id ? (
+                                        <Check className="h-3.5 w-3.5 text-[#16A34A]" />
+                                      ) : (
+                                        <Copy className="h-3.5 w-3.5" />
+                                      )}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">
+                                    Final link pending
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            ))}
+          </div>
         )}
 
         <footer className="pt-4 pb-8 border-t border-[#E5E7EB] dark:border-[#232833] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#6B7280] dark:text-[#9CA3AF]">

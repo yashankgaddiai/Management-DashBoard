@@ -1146,6 +1146,10 @@ async function startServer() {
   const app = createApp();
   const port = Number(process.env.PORT || 3000);
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true });
+  });
+
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -1154,10 +1158,17 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname);
-    const staticRoot = fs.existsSync(path.resolve(distDir, 'index.html'))
-      ? distDir
-      : path.resolve(process.cwd(), 'dist');
+    // Prefer built dist/ relative to cwd or compiled server bundle directory (never serve root source index.html)
+    const cwdDist = path.resolve(process.cwd(), 'dist');
+    const dirDist = path.resolve(__dirname, 'dist');
+    let staticRoot = cwdDist;
+    if (fs.existsSync(path.resolve(cwdDist, 'index.html'))) {
+      staticRoot = cwdDist;
+    } else if (fs.existsSync(path.resolve(dirDist, 'index.html'))) {
+      staticRoot = dirDist;
+    } else if (path.basename(__dirname) === 'dist' && fs.existsSync(path.resolve(__dirname, 'index.html'))) {
+      staticRoot = __dirname;
+    }
 
     app.use(express.static(staticRoot));
     app.get('*', (req, res) => {
@@ -1175,7 +1186,19 @@ async function startServer() {
 }
 
 // Start server only when executed directly (allows importing createApp in tests)
-if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : '';
+const isDirectExecution =
+  Boolean(invokedPath) &&
+  (invokedPath === __filename ||
+    (() => {
+      try {
+        return fs.realpathSync(invokedPath) === fs.realpathSync(__filename);
+      } catch {
+        return false;
+      }
+    })());
+
+if (isDirectExecution) {
   startServer().catch((err) => {
     console.error('Failed to start server:', err);
     process.exit(1);

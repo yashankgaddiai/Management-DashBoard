@@ -63,6 +63,7 @@ export function AdminVideosTab({
   const [sectionFilter, setSectionFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [visibilityFilter, setVisibilityFilter] = useState<'all' | 'visible' | 'hidden'>('all');
+  const [groupBySheet, setGroupBySheet] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkStatus, setBulkStatus] = useState<VideoStatus>('Delivered');
   const [editing, setEditing] = useState<VideoFormState | null>(null);
@@ -83,6 +84,31 @@ export function AdminVideosTab({
       return true;
     });
   }, [videos, search, sectionFilter, statusFilter, visibilityFilter]);
+
+  const groupedSections = useMemo(() => {
+    const map = new Map<string, VideoRecord[]>();
+    for (const sec of sections) {
+      map.set(sec, []);
+    }
+    for (const v of filtered) {
+      const list = map.get(v.section);
+      if (list) list.push(v);
+      else map.set(v.section, [v]);
+    }
+    return Array.from(map.entries())
+      .filter(([, items]) => items.length > 0)
+      .map(([section, items]) => {
+        const sortedItems = [...items].sort((a, b) => {
+          const sa = Number.parseInt(a.serialNumber, 10);
+          const sb = Number.parseInt(b.serialNumber, 10);
+          if (!Number.isNaN(sa) && !Number.isNaN(sb) && sa !== sb) return sa - sb;
+          return a.serialNumber.localeCompare(b.serialNumber);
+        });
+        const visibleCount = sortedItems.filter((v) => v.clientVisible).length;
+        const missingLinks = sortedItems.filter((v) => !isValidSafeUrl(v.videoUrl)).length;
+        return { section, items: sortedItems, visibleCount, missingLinks };
+      });
+  }, [sections, filtered]);
 
   function openEdit(v: VideoRecord) {
     setError(null);
@@ -158,6 +184,18 @@ export function AdminVideosTab({
       onChanged();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to update visibility.');
+    }
+  }
+
+  async function toggleArchive(v: VideoRecord) {
+    try {
+      await apiFetch(`/api/admin/videos/${encodeURIComponent(v.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ archived: !v.archived }),
+      });
+      onChanged();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Failed to update archive status.');
     }
   }
 
@@ -276,6 +314,31 @@ export function AdminVideosTab({
             />
             <span>Show Archived</span>
           </label>
+
+          <div className="inline-flex items-center p-0.5 rounded-lg bg-[#F3F4F6] dark:bg-[#1A1F29] shrink-0">
+            <button
+              type="button"
+              onClick={() => setGroupBySheet(true)}
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                groupBySheet
+                  ? 'bg-[#0F1115] dark:bg-[#2563EB] text-white'
+                  : 'text-[#5C6470] dark:text-[#9CA3AF]'
+              }`}
+            >
+              By Sheet Section
+            </button>
+            <button
+              type="button"
+              onClick={() => setGroupBySheet(false)}
+              className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                !groupBySheet
+                  ? 'bg-[#0F1115] dark:bg-[#2563EB] text-white'
+                  : 'text-[#5C6470] dark:text-[#9CA3AF]'
+              }`}
+            >
+              Flat Table
+            </button>
+          </div>
         </div>
 
         <button
@@ -351,40 +414,194 @@ export function AdminVideosTab({
         </div>
       )}
 
-      {/* Table */}
-      <div className="card-surface overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#F9FAFB] dark:bg-[#171B24] border-b border-[#ECEEF1] dark:border-[#232833] text-xs font-medium text-[#5C6470] dark:text-[#9CA3AF]">
-                <th className="py-3 px-4 w-10">
-                  <input
-                    type="checkbox"
-                    aria-label="Select all videos"
-                    checked={filtered.length > 0 && selectedIds.length === filtered.length}
-                    onChange={(e) => toggleAll(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#2563EB]"
-                  />
-                </th>
-                <th className="py-3 px-3">#</th>
-                <th className="py-3 px-3">Video Name</th>
-                <th className="py-3 px-3">Section</th>
-                <th className="py-3 px-3">Status</th>
-                <th className="py-3 px-3 text-right">Changes</th>
-                <th className="py-3 px-3">Client Visible</th>
-                <th className="py-3 px-3">Link</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#ECEEF1] dark:divide-[#232833] text-xs">
-              {filtered.length === 0 ? (
-                <tr>
-                  <td colSpan={9} className="py-12 text-center text-[#5C6470] dark:text-[#9CA3AF]">
-                    No videos match the current filters.
-                  </td>
+      {/* Table(s) — Segregated by spreadsheet section by default */}
+      {filtered.length === 0 ? (
+        <div className="card-surface py-12 text-center text-sm text-[#5C6470] dark:text-[#9CA3AF]">
+          No videos match the current filters.
+        </div>
+      ) : groupBySheet ? (
+        <div className="space-y-6">
+          {groupedSections.map((group) => {
+            const sectionIds = group.items.map((v) => v.id);
+            const allSelectedInSection =
+              sectionIds.length > 0 && sectionIds.every((id) => selectedIds.includes(id));
+
+            function toggleSectionAll(checked: boolean) {
+              setSelectedIds((prev) => {
+                if (checked) {
+                  return Array.from(new Set([...prev, ...sectionIds]));
+                }
+                const drop = new Set(sectionIds);
+                return prev.filter((id) => !drop.has(id));
+              });
+            }
+
+            return (
+              <section key={group.section} aria-label={group.section} className="space-y-2.5">
+                <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 px-1">
+                  <h2 className="font-display text-base font-bold tracking-tight text-[#0B0D10] dark:text-white">
+                    {group.section}
+                  </h2>
+                  <p className="text-xs font-mono tabular-nums text-[#5C6470] dark:text-[#9CA3AF]">
+                    {group.items.length} video{group.items.length === 1 ? '' : 's'} · {group.visibleCount} visible
+                    {group.missingLinks > 0 ? ` · ${group.missingLinks} pending link` : ''}
+                  </p>
+                </div>
+
+                <div className="card-surface overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-[#F9FAFB] dark:bg-[#171B24] border-b border-[#ECEEF1] dark:border-[#232833] text-xs font-medium text-[#5C6470] dark:text-[#9CA3AF]">
+                          <th className="py-3 px-4 w-10">
+                            <input
+                              type="checkbox"
+                              aria-label={`Select all videos in ${group.section}`}
+                              checked={allSelectedInSection}
+                              onChange={(e) => toggleSectionAll(e.target.checked)}
+                              className="h-4 w-4 rounded accent-[#2563EB]"
+                            />
+                          </th>
+                          <th className="py-3 px-3 w-14">#</th>
+                          <th className="py-3 px-3">Video Name</th>
+                          <th className="py-3 px-3">Status</th>
+                          <th className="py-3 px-3 text-right">Changes</th>
+                          <th className="py-3 px-3">Client Visible</th>
+                          <th className="py-3 px-3">Link</th>
+                          <th className="py-3 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#ECEEF1] dark:divide-[#232833] text-xs">
+                        {group.items.map((v) => {
+                          const hasLink = isValidSafeUrl(v.videoUrl);
+                          return (
+                            <tr
+                              key={v.id}
+                              className={`hover:bg-[#F9FAFB] dark:hover:bg-[#171B24]/50 transition-colors ${
+                                v.archived ? 'opacity-60' : ''
+                              }`}
+                            >
+                              <td className="py-3 px-4">
+                                <input
+                                  type="checkbox"
+                                  checked={selectedIds.includes(v.id)}
+                                  onChange={() => toggleRow(v.id)}
+                                  aria-label={`Select ${v.videoName}`}
+                                  className="h-4 w-4 rounded accent-[#2563EB]"
+                                />
+                              </td>
+                              <td className="py-3 px-3 font-mono tabular-nums text-[#6B7280] dark:text-[#9CA3AF]">
+                                {v.serialNumber}
+                              </td>
+                              <td className="py-3 px-3 font-medium text-[#0B0D10] dark:text-white min-w-[220px]">
+                                <div>{v.videoName}</div>
+                                {v.clientSuggestions && (
+                                  <div className="text-[11px] text-[#6B7280] dark:text-[#9CA3AF] truncate max-w-[320px] mt-0.5">
+                                    {v.clientSuggestions}
+                                  </div>
+                                )}
+                              </td>
+                              <td className={`py-3 px-3 font-semibold whitespace-nowrap ${getStatusColorClass(v.status)}`}>
+                                {v.status}
+                              </td>
+                              <td className="py-3 px-3 font-mono tabular-nums text-right text-[#0B0D10] dark:text-white">
+                                {v.totalChanges ?? '—'}
+                              </td>
+                              <td className="py-3 px-3">
+                                <button
+                                  type="button"
+                                  onClick={() => void toggleVisibility(v)}
+                                  className={`inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer whitespace-nowrap ${
+                                    v.clientVisible
+                                      ? 'text-[#15803D] dark:text-[#4ADE80]'
+                                      : 'text-[#6B7280] dark:text-[#9CA3AF]'
+                                  }`}
+                                >
+                                  {v.clientVisible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                                  <span>{v.clientVisible ? 'Visible' : 'Hidden'}</span>
+                                </button>
+                              </td>
+                              <td className="py-3 px-3 whitespace-nowrap">
+                                {hasLink ? (
+                                  <a
+                                    href={v.videoUrl!}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[#2563EB] hover:underline font-medium"
+                                  >
+                                    <span>Open</span>
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                ) : (
+                                  <span className="text-[#9CA3AF]">Pending</span>
+                                )}
+                              </td>
+                              <td className="py-3 px-4 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEdit(v)}
+                                    aria-label={`Edit ${v.videoName}`}
+                                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#5C6470] hover:text-[#0B0D10] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#222734] cursor-pointer"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void toggleArchive(v)}
+                                    aria-label={v.archived ? `Restore ${v.videoName}` : `Archive ${v.videoName}`}
+                                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#5C6470] hover:text-[#0B0D10] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#222734] cursor-pointer"
+                                  >
+                                    <Archive className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => void deleteVideo(v)}
+                                    aria-label={`Delete ${v.videoName}`}
+                                    className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#5C6470] hover:text-[#DC2626] hover:bg-[#FEF2F2] dark:hover:bg-[#291114] cursor-pointer"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="card-surface overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#F9FAFB] dark:bg-[#171B24] border-b border-[#ECEEF1] dark:border-[#232833] text-xs font-medium text-[#5C6470] dark:text-[#9CA3AF]">
+                  <th className="py-3 px-4 w-10">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all videos"
+                      checked={filtered.length > 0 && selectedIds.length === filtered.length}
+                      onChange={(e) => toggleAll(e.target.checked)}
+                      className="h-4 w-4 rounded accent-[#2563EB]"
+                    />
+                  </th>
+                  <th className="py-3 px-3">#</th>
+                  <th className="py-3 px-3">Video Name</th>
+                  <th className="py-3 px-3">Section</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-3 text-right">Changes</th>
+                  <th className="py-3 px-3">Client Visible</th>
+                  <th className="py-3 px-3">Link</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
-              ) : (
-                filtered.map((v) => {
+              </thead>
+              <tbody className="divide-y divide-[#ECEEF1] dark:divide-[#232833] text-xs">
+                {filtered.map((v) => {
                   const hasLink = isValidSafeUrl(v.videoUrl);
                   return (
                     <tr
@@ -463,12 +680,7 @@ export function AdminVideosTab({
                           </button>
                           <button
                             type="button"
-                            onClick={() =>
-                              void apiFetch(`/api/admin/videos/${encodeURIComponent(v.id)}`, {
-                                method: 'PATCH',
-                                body: JSON.stringify({ archived: !v.archived }),
-                              }).then(onChanged)
-                            }
+                            onClick={() => void toggleArchive(v)}
                             aria-label={v.archived ? `Restore ${v.videoName}` : `Archive ${v.videoName}`}
                             className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#5C6470] hover:text-[#0B0D10] dark:hover:text-white hover:bg-[#F3F4F6] dark:hover:bg-[#222734] cursor-pointer"
                           >
@@ -486,12 +698,12 @@ export function AdminVideosTab({
                       </td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Add / Edit Modal */}
       {editing && (
